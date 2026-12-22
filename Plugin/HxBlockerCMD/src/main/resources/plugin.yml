@@ -1,0 +1,28 @@
+name: HxBlockerCMD
+version: '${project.version}'
+main: com.handxt.hxblockercmd.HxBlockerCMD
+api-version: '1.21'
+
+authors:
+  - Lebynut
+  - handxt
+
+softdepend:
+  - LuckPerms
+
+commands:
+  hxblockercmd:
+    description: Main command for HxBlockerCMD
+    usage: /hxbc
+    permission: hxblockercmd.admin
+    aliases:
+      - hxbc
+
+permissions:
+  hxblockercmd.admin:
+    default: op
+    description: Allows access to admin commands
+
+  hxblockercmd.bypass:
+    default: op
+    description: Bypass all blocked commands

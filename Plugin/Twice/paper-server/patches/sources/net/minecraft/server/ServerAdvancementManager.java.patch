@@ -1,0 +1,24 @@
+--- a/net/minecraft/server/ServerAdvancementManager.java
++++ b/net/minecraft/server/ServerAdvancementManager.java
+@@ -24,13 +_,21 @@
+     public ServerAdvancementManager(final HolderLookup.Provider registries) {
+         HolderLookup.RegistryLookup<Advancement> advancements = registries.lookupOrThrow(Registries.ADVANCEMENT);
+         Builder<Identifier, AdvancementHolder> builder = ImmutableMap.builder();
++        final java.util.Set<String> disabledAdvancements = io.papermc.paper.configuration.PaperConfigurationsInitializer.earlyGlobalConfig().advancements.disabled; // Paper - read early, before the global config exists
+         advancements.listElements().forEach(advancement -> {
++            // Spigot start
++            Identifier id = advancement.key().identifier();
++            if (disabledAdvancements.contains("*") || disabledAdvancements.contains(id.toString()) || disabledAdvancements.contains(id.getNamespace())) {
++                return;
++            }
++            // Spigot end
+             validate((Holder.Reference<Advancement>)advancement);
+             builder.put(advancement.key().identifier(), AdvancementHolder.wrap((Holder.Reference<Advancement>)advancement));
+         });
+         this.advancements = builder.buildOrThrow();
+         AdvancementTree tree = new AdvancementTree();
+         tree.addAll(this.advancements.values());
++        LOGGER.info("Loaded {} advancements", tree.nodes().size()); // Paper - Improve logging and errors; moved from AdvancementTree#addAll
+         tree.repositionNodes();
+         this.tree = tree;
+     }

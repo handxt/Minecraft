@@ -1,0 +1,20 @@
+# Build output (Java / Maven / Gradle / Android)
+target/
+build/
+.gradle/
+out/
+bin/
+*.class
+*.log
+local.properties
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Python caches inside holdings
+__pycache__/
+*.py[cod]

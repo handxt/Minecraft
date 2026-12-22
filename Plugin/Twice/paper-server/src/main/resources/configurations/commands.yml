@@ -1,0 +1,15 @@
+# This is the Bukkit commands configuration file for Twice.
+#
+# If you need help with the configuration or have any questions related to Twice,
+# join us in our Discord or check the docs page.
+#
+# File Reference: https://twice.icu
+# Docs: https://twice.icu
+# Discord: https://discord.gg/papermc
+# Website: https://twice.icu
+
+command-block-overrides: []
+ignore-vanilla-permissions: false
+aliases:
+    icanhasbukkit:
+      - "version $1-"

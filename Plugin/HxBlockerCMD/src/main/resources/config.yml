@@ -1,0 +1,47 @@
+enable: true
+
+mode:
+  hide: true
+  block: true
+
+title:
+  text: '&c&lDamn'
+  subtitle: ''
+  fade-in: 5
+  stay: 40
+  fade-out: 5
+
+sound: ENTITY_ENDER_DRAGON_GROWL
+
+groups:
+  - admin
+  - moderator
+
+commands:
+  - /?
+  - /bukkit:?
+  - /bukkit:about
+  - /bukkit:help
+  - /bukkit:pl
+  - /bukkit:plugins
+  - /bukkit:ver
+  - /bukkit:version
+  
+  - /icanhasbukkit
+  
+  - /minecraft:help
+  - /minecraft:me
+  - /minecraft:msg
+  - /minecraft:teammsg
+  - /minecraft:tell
+  - /minecraft:tm
+  - /minecraft:trigger
+  - /minecraft:w
+  
+  - /pl
+  - /plugins
+  - /teammsg
+  - /tm
+  - /trigger
+  - /ver
+  - /version
