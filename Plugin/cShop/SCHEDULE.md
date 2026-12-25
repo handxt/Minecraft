@@ -2,13 +2,13 @@
 
 **Lokasi:** `Plugin/cShop/SCHEDULE.md`
 **Acuan:** dokumentasi ShopGUI+ di `docs.brcdev.net` dan kode cShop yang ada.
-**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan; verifikasi runtime masih pending.
+**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan. Fase 1.2 — lore item dan halaman/tombol kategori — sudah diimplementasikan; verifikasi runtime masih pending.
 
 ## Keputusan pending
 
 - Item non-jual di chest jual: dikembalikan ke slot kosong inventory pertama. Keputusan ini disepakati.
 - Jika tidak ada slot kosong: item non-jual di-drop di lokasi player, tidak perlu kembali ke GUI dan GUI tidak ditampilkan lagi. Status: PENDING verifikasi runtime; implementasi masuk Fase 1.1. Item yang ter-drop bisa diambil ulang/diambil orang lain.
-- `/sell hand` = main hand; `/sell handall` = main hand + offhand; `/sell all` = semua item jual di inventory, termasuk armor/offhand. Status: implementasi Fase 1.1; verifikasi runtime pending.
+- `/sell hand` = main hand; `/sell handall` = main hand + offhand; `/sell all` = main hand, seluruh inventory, dan offhand, tidak termasuk armor. Status: implementasi Fase 1.1; verifikasi runtime pending.
 
 ## 1. Tujuan
 
@@ -163,7 +163,7 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 **Yang sudah dikembangkan:**
 - `/sell hand`: menjual seluruh stack main hand. Sama seperti `/sellhand`.
 - `/sell handall`: menjual semua item jual di main hand + offhand. Kalau main dan offhand memakai item sama, jumlah digabung jadi satu transaksi.
-- `/sell all`: menjual semua item jual di inventory player, termasuk armor/offhand. Semua material jual digabung per item, lalu diproses batch.
+- `/sell all`: menjual semua item jual di main hand, seluruh inventory, dan offhand, tidak termasuk armor. Semua material jual digabung per item, lalu diproses batch.
 - Batch menvalidasi semua lot dulu: bisa dijual, currency tersedia, dan stok cukup. Baru setelah itu item dihapus dan deposit dijalankan.
 - Kalau deposit gagal setelah satu atau beberapa deposit berhasil, berhasil lalu di-refund mundur; inventory dikembalikan dari snapshot. Kalau refund gagal, pesan khusus dan ada log severe.
 - Keberhasilan memakai Action Bar total per currency, dipisah ` | ` untuk banyak currency.
@@ -171,13 +171,34 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 - Item non-jual di chest `/sell`: kembali ke slot kosong pertama. Kalau tidak ada slot kosong, di-drop di lokasi player; GUI tidak ditampilkan lagi. Kalau drop gagal, GUI ditampilkan lagi sebagai fallback.
 
 **Batasan Fase 1.1:**
-- `/sell all` luas dan tanpa konfirmasi; termasuk armor/offhand. Ini bisa tidak disengaja jika kurang hati-hati.
+- `/sell all` luas dan tanpa konfirmasi; semua inventory/offhand/main hand, tapi tidak armor. Ini bisa tidak disengaja jika kurang hati-hati.
 - Item yang ter-drop berada di dunia dan bisa diambil ulang/diambil orang lain; tidak disimpan ke GUI.
 - Tetap tanpa panel jumlah/preview GUI, dan quick action GUI kategori tetap 1/64.
 - Identitas item masih material/plain; kebijakan currency/multi-currency belum berubah.
 - Verifikasi runtime Paper 26.3/EE 2.8.0 masih pending.
 
 **Kriteria selesai Fase 1.1:** `/sell hand`, `/sell handall`, dan `/sell all` bekerja untuk 1/64/stack ganda; stok kurang ditolak sebelum menghapus item; deposit gagal di tengah batch memulihkan inventory dan refund; non-jual tanpa slot kosong ter-drop tanpa membuka GUI; Action Bar benar; tidak ada dupe/kehilangan pada transaksi normal. Uji runtime masih perlu.
+
+---
+
+### Fase 1.2 — Lore item dan navigasi halaman kategori (diimplementasikan)
+
+**Tujuan:** mengizinkan admin menyesuaikan lore per item dan tombol navigasi halaman di file `Shops/category/*.yml`, tanpa mengubah format harga/slot.
+
+**Struktur yang didukung:**
+- Setiap item bisa punya `lore` (list string, atau satu string). Jika diisi, lore menggantikan lore generated (harga beli/jual dan hint); jika kosong, lore generated dipakai.
+- `pages` adalah map halaman, misalnya `page1`, `page2`. Setiap halaman punya `title`, `rows`, dan `items`. Kalau `pages` tidak ada, `items` root menjadi satu halaman. Kalau `pages` ada, `items` root diabaikan.
+- `button.previous_button`, `button.back_button`, dan `button.next_button` masing-masing memakai `slot`, `display_name`, `lore`, dan `item`.
+- `previous_button`/`next_button` hanya dipasang jika kategori punya lebih dari satu halaman. `back_button` kembali ke menu utama; kalau tidak dikonfigurasi, tombol back lama dari `back-button` di `config.yml` dipakai.
+- Slot tombol menimpa item di slot yang sama bila tumpang tindih.
+
+**Batasan:**
+- Halaman masih sangat sederhana: tanpa animasi, halaman tambahan, atau validasi konsistensi halaman selain slot/harga.
+- `lore` item hanya untuk tampilan; masih dipakai identitas material/plain untuk jual, jadi lore tidak membuat item berbeda untuk transaksi.
+- Tombol previous/next tidak muncul untuk kategori satu halaman.
+- Perlu uji runtime dengan YAML `pages`/`button` dan skenario navigasi.
+
+**Kriteria selesai Fase 1.2:** item dengan `lore` menampilkan lore custom; halaman berpindah benar dengan previous/next; back ke menu utama; tombol tidak muncul/berfungsi pada kategori satu halaman sesuai konfigurasi; harga/slot tetap valid; build dan test hijau. Uji runtime masih perlu.
 
 ---
 

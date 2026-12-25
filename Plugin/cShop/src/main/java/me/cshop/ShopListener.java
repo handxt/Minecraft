@@ -56,11 +56,26 @@ public class ShopListener implements Listener {
 
         // menu kategori
         Category cat = holder.category;
-        if (slot == manager.backSlot(cat)) {
+        if (cat.pages.isEmpty()) return;
+
+        String action = manager.categoryButtonAction(cat, holder.page, slot);
+        if ("back".equals(action)) {
             manager.openMain(p);
             return;
         }
-        ShopItem si = cat.items.get(slot);
+        if ("previous".equals(action)) {
+            if (holder.page > 0) manager.openCategory(p, cat, holder.page - 1);
+            else p.sendMessage(ShopManager.c(manager.msg("page-nav-unavailable")));
+            return;
+        }
+        if ("next".equals(action)) {
+            if (holder.page + 1 < cat.pages.size()) manager.openCategory(p, cat, holder.page + 1);
+            else p.sendMessage(ShopManager.c(manager.msg("page-nav-unavailable")));
+            return;
+        }
+
+        Category.Page page = cat.pages.get(Math.max(0, Math.min(cat.pages.size() - 1, holder.page)));
+        ShopItem si = page.items.get(slot);
         if (si == null) return;
 
         ClickType t = e.getClick();

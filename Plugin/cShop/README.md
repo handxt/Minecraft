@@ -9,10 +9,11 @@ Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kateg
 ## Fitur saat ini
 
 - Menu utama dan banyak kategori, dengan ikon, nama, lore, ukuran GUI, dan slot GUI kategori yang dikonfigurasi.
+- Kategori bisa punya beberapa halaman dengan tombol previous/back/next; item mendukung lore custom.
 - Beli/jual item berdasarkan material dan slot, dengan harga per 1 item.
 - Quick action: klik kiri beli 1, shift-kiri beli 64, klik kanan jual 1, shift-kanan jual 64.
 - `/sellhand` menjual seluruh stack item di main hand.
-- `/sell [item] [jumlah]` menjual item tertentu; jumlah default 1. `/sell hand` menjual main hand, `/sell handall` menjual main hand + offhand, dan `/sell all` menjual semua item jual di inventory (termasuk armor/offhand). `/sell` tanpa argumen membuka chest jual.
+- `/sell [item] [jumlah]` menjual item tertentu; jumlah default 1. `/sell hand` menjual main hand, `/sell handall` menjual main hand + offhand, dan `/sell all` menjual main hand, semua inventory, dan offhand (tanpa armor). `/sell` tanpa argumen membuka chest jual.
 - Item dipindahkan dengan drag/klik chest normal; menutup GUI menjual item jual dan mengembalikan item non-jual ke inventory. Kalau tidak ada slot kosong, item non-jual di-drop di lokasi player dan GUI tidak ditampilkan lagi. Tidak ada tombol atau aturan klik khusus.
 - Harga item duplikat di beberapa kategori disamakan ke harga kategori pertama, termasuk harga beli dan jual.
 - Currency per kategori dan per item, dengan fallback ke `default-currency`.
@@ -26,11 +27,11 @@ Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kateg
 
 - GUI jual adalah chest 6 baris tanpa tombol/panel jumlah; tidak ada preview total. Beli/jual lewat GUI kategori masih 1/64.
 - Item non-jual yang ada di chest jual dikembalikan ke inventory (slot kosong pertama) saat GUI ditutup. Kalau tidak ada slot kosong, item di-drop di lokasi player dan GUI tidak ditampilkan lagi; item drop bisa diambil ulang/diambil orang lain.
-- `/sellhand` hanya main hand, bukan offhand. `/sell [item]`, `/sell handall`, dan `/sell all` membaca inventory player, termasuk armor/offhand, tapi tidak ender chest. `/sell all` luas dan tanpa konfirmasi.
+- `/sellhand` hanya main hand, bukan offhand. `/sell [item]` dan `/sell handall` membaca inventory player dan bisa menyentuh armor/offhand sesuai scope, tapi tidak ender chest. `/sell all` hanya main hand, semua inventory, dan offhand; tidak armor. `/sell all` luas dan tanpa konfirmasi.
 - Penjualan masih memakai identitas material/plain; nama, lore, dan enchantment tidak dipakai sebagai validasi, jadi item meta berbeda bisa ikut dianggap sama atau tidak terdeteksi. Validasi identitas eksplisit belum ada.
-- Item di GUI dibuat sebagai item material biasa; config hanya mendukung override nama, bukan lore/enchantment per item.
+- Item di GUI dibuat sebagai item material biasa; config mendukung override nama dan lore per item, bukan enchantment/custom model data.
 - Harga duplikat disamakan saat load ke harga kategori pertama. File `Shops/category/*.yml` tidak ditulis ulang; kalau admin mengedit harga lama, hasil setelah reload bisa berubah lagi sesuai urutan kategori.
-- Belum ada per-item permission, halaman, price modifier, jenis item khusus, API/event, dan versi config/migrasi.
+- Belum ada per-item permission, price modifier, jenis item khusus, API/event, dan versi config/migrasi.
 - Beli dan jual memakai currency yang sama untuk item. Pemisahan `buy-currency`/`sell-currency` belum ada.
 - Perubahan `default-currency` atau `vault-currency-id` sebaiknya restart, bukan hanya `/shop reload`.
 
@@ -63,7 +64,7 @@ Backup `plugins/cShop/` sebelum menghapus/mengganti konfigurasi, terutama jika i
 | `/sellhand` | Jual seluruh stack item di main hand | `cshop.use` |
 | `/sell hand` | Jual seluruh stack main hand | `cshop.use` |
 | `/sell handall` | Jual item jual di main hand + offhand | `cshop.use` |
-| `/sell all` | Jual semua item jual di inventory, termasuk armor/offhand; tanpa konfirmasi | `cshop.use` |
+| `/sell all` | Jual main hand, semua inventory, dan offhand, tanpa armor; tanpa konfirmasi | `cshop.use` |
 | `/sell [item] [jumlah]` | Jual item tertentu; jumlah default 1 | `cshop.use` |
 | `/sell` | Buka chest jual 6 baris; taruh item di dalam, lalu tutup untuk menjual. Item non-jual dikembalikan ke inventory atau di-drop kalau tidak ada slot kosong | `cshop.use` |
 | `/shop reload` | Muat ulang `config.yml` dan file `Shops/` | `cshop.admin` (default: op) |
@@ -103,7 +104,7 @@ Catatan: `saveDefaultConfig` hanya menyalin default bila `config.yml` belum ada.
 
 Kunci messages:
 
-- `no-permission`, `only-player`, `reloaded` (`{count}`), `bought` (`{amount}`, `{item}`, `{price}`), `not-enough-money` (`{price}`), `inventory-full`, `not-enough-items` (`{item}`), `not-for-sale`, `not-for-sell`, `currency-unavailable` (`{currency}`), `transaction-failed`, `sell-usage`, `sell-hand-empty`, `sell-item-not-found`, `sell-insufficient` (`{amount}`, `{available}`, `{item}`), `sell-amount-invalid`, `sell-nothing`, `sell-refund-failed`, `sell-gui-open`, `sell-gui-partial`.
+- `no-permission`, `only-player`, `reloaded` (`{count}`), `bought` (`{amount}`, `{item}`, `{price}`), `not-enough-money` (`{price}`), `inventory-full`, `not-enough-items` (`{item}`), `not-for-sale`, `not-for-sell`, `currency-unavailable` (`{currency}`), `transaction-failed`, `sell-usage`, `sell-hand-empty`, `sell-item-not-found`, `sell-insufficient` (`{amount}`, `{available}`, `{item}`), `sell-amount-invalid`, `sell-nothing`, `sell-refund-failed`, `page-nav-unavailable`, `sell-gui-open`, `sell-gui-partial`.
 
 ### `Shops/config.yml`
 
@@ -140,35 +141,78 @@ title: '&8Shop &7» &aBlocks'
 rows: 6
 # currency: 'money'
 
-items:
-  stone:
-    material: STONE
-    slot: 10
-    buy: 10
-    sell: 2
-    # currency: 'coins'
-    # name: '&aStone'
+pages:
+  page1:
+    title: '&8Page 1'
+    rows: 6
+    items:
+      stone:
+        material: STONE
+        slot: 10
+        buy: 10
+        sell: 2
+        lore:
+          - '&7Barang dasar'
+          - '&8Klik untuk membeli/menjual'
+  page2:
+    title: '&8Page 2'
+    rows: 6
+    items:
+      cobblestone:
+        material: COBBLESTONE
+        slot: 10
+        buy: 6
+        sell: 1
+
+button:
+  previous_button:
+    slot: 45
+    display_name: '&aPrevious'
+    lore:
+      - '&7Halaman sebelumnya'
+    item: PAPER
+  back_button:
+    slot: 49
+    display_name: '&bBack'
+    lore:
+      - '&7Kembali ke menu utama'
+    item: ARROW
+  next_button:
+    slot: 53
+    display_name: '&aNext'
+    lore:
+      - '&7Halaman berikutnya'
+    item: PAPER
 ```
+
+Kalau tidak memakai `pages`, `items` di root adalah satu halaman. Kalau `pages` ada, `items` root diabaikan dan urutan halaman mengikuti key `pages`.
 
 Field item:
 
 | Field | Wajib | Fungsi |
 |---|---|---|
 | `material` | Ya | Material Minecraft; harus valid dan merupakan item |
-| `slot` | Ya | Slot di GUI kategori (0–53 untuk 6 baris); harus unik |
+| `slot` | Ya | Slot di GUI halaman (0–53 untuk 6 baris); harus unik dalam halaman |
 | `buy` | Ya | Harga beli per 1 item; `0` = gratis, `-1` = nonaktif; nilai di bawah `-1` diabaikan dengan warning |
 | `sell` | Ya | Harga jual per 1 item; `0` = gratis, `-1` = nonaktif; nilai di bawah `-1` diabaikan dengan warning |
 | `currency` | Tidak | Currency untuk item; jika kosong, pakai `currency` kategori, lalu `default-currency` |
 | `name` | Tidak | Nama tampilan item; jika kosong, nama material dipakai |
+| `lore` | Tidak | Lore custom item, sebagai list string. Jika diisi, menggantikan lore generated (harga/hint); jika kosong, lore generated dipakai |
 
 Aturan lain:
 
-- `rows` kategori dibatasi 1–6; slot harus dalam batas `rows * 9`.
-- Slot duplikat akan dilewati dengan warning di console.
+- `rows` kategori/halaman dibatasi 1–6; slot harus dalam batas `rows * 9`.
+- Slot duplikat dalam halaman yang sama akan dilewati dengan warning di console.
 - Harga per 1 item; beli 64 akan memakai 64 x harga, dan jual 64 akan memberi 64 x harga.
 - `currency` di level kategori berlaku untuk semua item tanpa override. Item dapat mengoverride dengan `currency`.
-- Lore di level kategori dipakai untuk ikon kategori, bukan untuk item. Item tidak mendukung lore/enchantment khusus dari config.
+- `lore` level kategori dipakai untuk ikon kategori, bukan item. Item dapat punya `lore` sendiri.
 - Kategori tanpa `currency` memakai `default-currency`.
+- `pages` bersifat map; key `page1`, `page2`, dst. hanya ID halaman, bukan slot. Urutan halaman mengikut susunan key tersebut.
+- `button.previous_button`, `button.back_button`, dan `button.next_button` masing-masing memakai `slot`, `display_name`, `lore`, dan `item`.
+  - `previous_button` ke halaman sebelumnya; hanya dipasang jika kategori punya lebih dari satu halaman.
+  - `next_button` ke halaman berikutnya; hanya dipasang jika kategori punya lebih dari satu halaman.
+  - `back_button` kembali ke menu utama (`/shop`). Kalau tidak dikonfigurasi, tombol back lama dari `back-button` di `config.yml` tetap dipakai.
+  - Slot tombol menimpa item di slot yang sama jika ada tumpang tindih.
 
 ### Setup currency
 
@@ -190,6 +234,7 @@ Aturan lain:
    - Klik kanan: jual 1.
    - Shift-klik kanan: jual 64.
    - Klik tombol kembali: kembali ke menu utama.
+   - Kalau kategori punya beberapa halaman, tombol previous/next pindah halaman; back tetap ke menu utama.
 4. Cooldown 250 ms mencegah click spam; drag di GUI kategori dibatalkan.
 5. Pesan error menunjukkan uang kurang, inventory penuh, item tidak cukup, currency tidak tersedia, atau transaksi gagal.
 
@@ -198,7 +243,7 @@ Aturan lain:
 - `/sellhand`: menjual seluruh stack item di main hand. Item non-jual memberi pesan error. Keberhasilan menampilkan Action Bar `+<nominal>`.
 - `/sell hand`: sama dengan `/sellhand`, menjual seluruh stack main hand.
 - `/sell handall`: menjual semua item jual di main hand + offhand. Kalau keduanya memakai item sama, jumlah digabung.
-- `/sell all`: menjual semua item jual di inventory, termasuk armor/offhand. Proses batch: validasi semua dulu, baru hapus/deposit; kalau deposit gagal, sukses sebelumnya di-refund dan inventory dikembalikan. Tanpa konfirmasi.
+- `/sell all`: menjual main hand, semua inventory, dan offhand, tanpa armor. Proses batch: validasi semua dulu, baru hapus/deposit; kalau deposit gagal, sukses sebelumnya di-refund dan inventory dikembalikan. Tanpa konfirmasi.
 - `/sell [item] [jumlah]`: menjual item tertentu. Jika jumlah tidak diisi, default 1. Contoh: `/sell diamond 16`.
   - `hand`, `handall`, dan `all` dianggap subcommand, bukan nama item.
   - `[item]` bisa material (`diamond`, `minecraft:diamond`) atau nama item di config. Argumen item satu token; nama dengan spasi gunakan material.
@@ -253,7 +298,7 @@ Struktur utama:
 - **Item tidak muncul / slot kosong**: cek `material`, `slot`, `rows`, dan duplikat slot. Warning ada di console.
 - **Item non-jual di chest jual**: saat chest ditutup, item non-jual dikembalikan ke inventory slot kosong pertama. Kalau tidak ada slot kosong, item di-drop di lokasi player dan GUI tidak ditampilkan lagi; item drop bisa diambil ulang/diambil orang lain. Kalau drop gagal, GUI ditampilkan lagi sebagai fallback.
 - **`/sell` menolak "item tidak ditemukan"**: cek material/nama item, stok, dan apakah item punya harga `sell` di kategori. Untuk `/sell [item] [jumlah]`, stok dibaca dari inventory player, bukan ender chest.
-- **`/sell all` menjual lebih banyak dari yang diinginkan**: memang luas dan tanpa konfirmasi, termasuk armor/offhand. Gunakan `/sell [item] [jumlah]` untuk selektif.
+- **`/sell all` menjual lebih banyak dari yang diinginkan**: memang luas dan tanpa konfirmasi, tapi tidak armor. Gunakan `/sell [item] [jumlah]` untuk selektif.
 - **Harga duplikat masih beda di file config**: cShop menyamakan harga di memori saat load ke kategori pertama. File YAML tidak ditulis ulang; edit semua harga atau ubah urutan kategori bila ingin harga lain.
 - **Konfigurasi tidak berubah**: pastikan Anda mengedit file di `plugins/cShop/`, bukan file di jar; jalankan `/shop reload` sebagai admin, atau restart. Perubahan provider currency butuh restart.
 - **Build gagal**: pastikan JDK 25, `./mvnw` bisa dijalankan, dan koneksi internet tersedia untuk dependency.
@@ -263,7 +308,7 @@ Struktur utama:
 
 - GUI jumlah/preview total dan sell all lewat GUI kategori masih Fase 1. Perintah sell dan chest jual normal sudah ada, tetapi belum ada panel jumlah.
 - Chest jual memakai perilaku chest normal; item non-jual dikembalikan ke inventory slot kosong pertama, atau di-drop di lokasi player kalau tidak ada slot kosong. Item drop bisa diambil ulang/diambil orang lain.
-- `/sell all` luas dan tanpa konfirmasi, termasuk armor/offhand; hati-hati saat memakainya.
+- `/sell all` luas dan tanpa konfirmasi, tetapi tidak armor; hati-hati saat memakainya.
 - Harga duplikat disamakan saat load ke harga kategori pertama. File config tidak ditulis ulang; bila admin mengedit harga lama, hasil setelah reload bisa berubah lagi.
 - Validasi identitas item (nama/lore/enchantment) sebelum jual — agar item meta sama tidak ikut terjual.
 - Per-item permission, halaman, price modifier, jenis item, API/event, dan versi config/migrasi — tahap berikutnya.
@@ -283,3 +328,4 @@ Changelog singkat:
 | 2026-12-25 | 1.0.0 | Fitur sell: `/sellhand`, `/sell [item] [jumlah]`, GUI jual drag/auto-sell-on-close, restore slot non-jual, normalisasi harga duplikat ke kategori pertama, dan non-jual tanpa penggabungan. |
 | 2026-12-25 | 1.0.0 | Penyesuaian `/sell`: chest 6 baris normal tanpa tombol/aturan klik; non-jual dikembalikan ke inventory; notifikasi keberhasilan jual memakai Action Bar `+<nominal>`, termasuk agregasi per currency di chest. |
 | 2026-12-26 | 1.1.0 | Fase 1.1: `/sell hand`, `/sell handall`, `/sell all` batch dengan validasi, rollback/refund deposit, Action Bar per currency, tab completion, dan fallback drop non-jual saat inventory penuh. |
+| 2026-12-26 | 1.2.0 | Fase 1.2: lore custom per item, halaman `pages`, tombol `previous_button`/`back_button`/`next_button` dengan slot/display_name/lore/item, dan `/sell all` tanpa armor. |

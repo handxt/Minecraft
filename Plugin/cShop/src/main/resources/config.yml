@@ -49,5 +49,6 @@ messages:
   sell-amount-invalid: '&cJumlah harus lebih dari 0.'
   sell-nothing: '&cTidak ada item jual di scope itu.'
   sell-refund-failed: '&cTransaksi gagal dan pengembalian dana sebagian gagal. Hubungi admin.'
+  page-nav-unavailable: '&cHalaman itu tidak tersedia.'
   sell-gui-open: '&cGUI jual masih terbuka.'
   sell-gui-partial: '&cGUI jual tidak dapat diproses sepenuhnya. GUI ditampilkan lagi.'

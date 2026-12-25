@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class ShopManager {
 
@@ -103,47 +104,98 @@ public class ShopManager {
             cat.rows = Math.max(1, Math.min(6, y.getInt("rows", 6)));
             cat.currency = y.getString("currency");
 
-            ConfigurationSection items = y.getConfigurationSection("items");
-            if (items != null) {
-                for (String key : items.getKeys(false)) {
-                    ConfigurationSection is = items.getConfigurationSection(key);
-                    if (is == null) continue;
-                    Material mat = Material.matchMaterial(is.getString("material", ""));
-                    if (mat == null || !mat.isItem()) {
-                        plugin.getLogger().warning("Material tidak valid di " + f.getName() + " > " + key);
-                        continue;
-                    }
-                    int slot = is.getInt("slot", -1);
-                    if (slot < 0 || slot >= cat.rows * 9) {
-                        plugin.getLogger().warning("Slot tidak valid di " + f.getName() + " > " + key);
-                        continue;
-                    }
-                    if (cat.items.containsKey(slot)) {
-                        plugin.getLogger().warning("Slot " + slot + " duplikat di " + f.getName() + " > " + key);
-                        continue;
-                    }
-                    double buy = is.getDouble("buy", -1);
-                    double sell = is.getDouble("sell", -1);
-                    if (buy < -1 || sell < -1) {
-                        plugin.getLogger().warning("Harga tidak valid di " + f.getName() + " > " + key);
-                        continue;
-                    }
-                    String itemCurrency = is.getString("currency");
-                    if (itemCurrency == null || itemCurrency.isBlank()) {
-                        itemCurrency = cat.currency;
-                    }
-                    cat.items.put(slot, new ShopItem(mat, is.getString("name"), buy, sell, itemCurrency));
+            ConfigurationSection pagesSection = y.getConfigurationSection("pages");
+            if (pagesSection != null) {
+                for (String key : pagesSection.getKeys(false)) {
+                    ConfigurationSection ps = pagesSection.getConfigurationSection(key);
+                    if (ps == null) continue;
+                    Category.Page page = new Category.Page();
+                    page.title = ps.getString("title");
+                    page.rows = Math.max(1, Math.min(6, ps.getInt("rows", cat.rows)));
+                    loadPageItems(ps, page, f.getName(), cat.currency);
+                    cat.pages.add(page);
                 }
+            }
+            if (cat.pages.isEmpty()) {
+                Category.Page page = new Category.Page();
+                page.title = null;
+                page.rows = cat.rows;
+                loadPageItems(y, page, f.getName(), cat.currency);
+                cat.pages.add(page);
+            }
+
+            ConfigurationSection buttons = y.getConfigurationSection("button");
+            if (buttons != null) {
+                cat.previousButton = parseButton(buttons.getConfigurationSection("previous_button"));
+                cat.backButton = parseButton(buttons.getConfigurationSection("back_button"));
+                cat.nextButton = parseButton(buttons.getConfigurationSection("next_button"));
             }
             categories.put(id, cat);
         }
+    }
+
+    private void loadPageItems(ConfigurationSection source, Category.Page page, String file, String categoryCurrency) {
+        ConfigurationSection items = source.getConfigurationSection("items");
+        if (items == null) return;
+        for (String key : items.getKeys(false)) {
+            ConfigurationSection is = items.getConfigurationSection(key);
+            if (is == null) continue;
+            Material mat = Material.matchMaterial(is.getString("material", ""));
+            if (mat == null || !mat.isItem()) {
+                plugin.getLogger().warning("Material tidak valid di " + file + " > " + key);
+                continue;
+            }
+            int slot = is.getInt("slot", -1);
+            if (slot < 0 || slot >= page.rows * 9) {
+                plugin.getLogger().warning("Slot tidak valid di " + file + " > " + key);
+                continue;
+            }
+            if (page.items.containsKey(slot)) {
+                plugin.getLogger().warning("Slot " + slot + " duplikat di " + file + " > " + key);
+                continue;
+            }
+            double buy = is.getDouble("buy", -1);
+            double sell = is.getDouble("sell", -1);
+            if (buy < -1 || sell < -1) {
+                plugin.getLogger().warning("Harga tidak valid di " + file + " > " + key);
+                continue;
+            }
+            String itemCurrency = is.getString("currency");
+            if (itemCurrency == null || itemCurrency.isBlank()) {
+                itemCurrency = categoryCurrency;
+            }
+            page.items.put(slot, new ShopItem(mat, is.getString("name"), buy, sell, itemCurrency, parseLore(is)));
+        }
+    }
+
+    private List<String> parseLore(ConfigurationSection sec) {
+        if (sec == null) return new ArrayList<>();
+        if (sec.isList("lore")) return new ArrayList<>(sec.getStringList("lore"));
+        if (sec.isString("lore")) return new ArrayList<>(List.of(sec.getString("lore")));
+        return new ArrayList<>();
+    }
+
+    private Category.ButtonSpec parseButton(ConfigurationSection sec) {
+        if (sec == null) return null;
+        int slot = sec.getInt("slot", -1);
+        Material mat = Material.matchMaterial(sec.getString("item", sec.getString("material", "")));
+        if (slot < 0 || slot >= 54 || mat == null) {
+            plugin.getLogger().warning("Button tidak valid (slot/item): " + sec.getKeys(false) + " di " + "button");
+            return null;
+        }
+        Category.ButtonSpec button = new Category.ButtonSpec();
+        button.slot = slot;
+        button.item = mat;
+        button.displayName = sec.getString("display_name", "&f");
+        button.lore = parseLore(sec);
+        return button;
     }
 
     private void unifyPrices() {
         Map<Material, Double> buyPrices = new HashMap<>();
         Map<Material, Double> sellPrices = new HashMap<>();
         for (Category cat : categories.values()) {
-            for (ShopItem si : cat.items.values()) {
+            forEachShopItem(cat, si -> {
                 if (si.buy >= 0) {
                     Double old = buyPrices.putIfAbsent(si.material, si.buy);
                     if (old != null && old != si.buy) {
@@ -158,7 +210,13 @@ public class ShopManager {
                         si.sell = old;
                     }
                 }
-            }
+            });
+        }
+    }
+
+    private void forEachShopItem(Category cat, Consumer<ShopItem> action) {
+        for (Category.Page page : cat.pages) {
+            for (ShopItem si : page.items.values()) action.accept(si);
         }
     }
 
@@ -195,44 +253,102 @@ public class ShopManager {
     }
 
     public void openCategory(Player p, Category cat) {
-        ShopHolder holder = new ShopHolder(cat);
-        Inventory inv = holder.create(cat.rows, c(cat.title));
+        openCategory(p, cat, 0);
+    }
 
-        for (Map.Entry<Integer, ShopItem> e : cat.items.entrySet()) {
+    public void openCategory(Player p, Category cat, int pageIndex) {
+        if (cat.pages.isEmpty()) return;
+        int page = Math.max(0, Math.min(cat.pages.size() - 1, pageIndex));
+        Category.Page pg = cat.pages.get(page);
+        ShopHolder holder = new ShopHolder(cat, page);
+        Inventory inv = holder.create(pg.rows, c(pageTitle(cat, pg, page)));
+
+        for (Map.Entry<Integer, ShopItem> e : pg.items.entrySet()) {
             ShopItem si = e.getValue();
             ItemStack it = new ItemStack(si.material);
             ItemMeta meta = it.getItemMeta();
             meta.displayName(c(si.name != null ? si.name : "&f" + pretty(si.material)));
             List<Component> lore = new ArrayList<>();
-            lore.add(c(""));
-            lore.add(c(si.canBuy()
-                    ? plugin.getConfig().getString("lore.buy", "").replace("{price}", priceFor(si, si.buy))
-                    : plugin.getConfig().getString("lore.cannot-buy", "")));
-            lore.add(c(si.canSell()
-                    ? plugin.getConfig().getString("lore.sell", "").replace("{price}", priceFor(si, si.sell))
-                    : plugin.getConfig().getString("lore.cannot-sell", "")));
-            lore.add(c(""));
-            if (si.canBuy()) lore.add(c(plugin.getConfig().getString("lore.hint-buy", "")));
-            if (si.canSell()) lore.add(c(plugin.getConfig().getString("lore.hint-sell", "")));
+            if (!si.lore.isEmpty()) {
+                for (String l : si.lore) lore.add(c(l));
+            } else {
+                lore.add(c(""));
+                lore.add(c(si.canBuy()
+                        ? plugin.getConfig().getString("lore.buy", "").replace("{price}", priceFor(si, si.buy))
+                        : plugin.getConfig().getString("lore.cannot-buy", "")));
+                lore.add(c(si.canSell()
+                        ? plugin.getConfig().getString("lore.sell", "").replace("{price}", priceFor(si, si.sell))
+                        : plugin.getConfig().getString("lore.cannot-sell", "")));
+                lore.add(c(""));
+                if (si.canBuy()) lore.add(c(plugin.getConfig().getString("lore.hint-buy", "")));
+                if (si.canSell()) lore.add(c(plugin.getConfig().getString("lore.hint-sell", "")));
+            }
             meta.lore(lore);
             it.setItemMeta(meta);
             inv.setItem(e.getKey(), it);
         }
 
-        // tombol kembali
+        if (cat.backButton != null) {
+            placeButton(inv, cat.backButton);
+        } else {
+            inv.setItem(backSlot(cat, page), defaultBackButton(cat));
+        }
+        if (cat.pages.size() > 1) {
+            if (cat.previousButton != null) placeButton(inv, cat.previousButton);
+            if (cat.nextButton != null) placeButton(inv, cat.nextButton);
+        }
+        p.openInventory(inv);
+    }
+
+    private String pageTitle(Category cat, Category.Page page, int index) {
+        if (page.title != null && !page.title.isBlank()) return page.title;
+        if (cat.pages.size() > 1) return cat.title + " &7| &fPage &e" + (index + 1) + "/" + cat.pages.size();
+        return cat.title;
+    }
+
+    private void placeButton(Inventory inv, Category.ButtonSpec button) {
+        if (button == null || button.item == null || button.slot < 0 || button.slot >= inv.getSize()) return;
+        ItemStack it = new ItemStack(button.item);
+        ItemMeta meta = it.getItemMeta();
+        if (meta != null) {
+            meta.displayName(c(button.displayName));
+            List<Component> lore = new ArrayList<>();
+            for (String l : button.lore) lore.add(c(l));
+            meta.lore(lore);
+            it.setItemMeta(meta);
+        }
+        inv.setItem(button.slot, it);
+    }
+
+    private ItemStack defaultBackButton(Category cat) {
         Material bm = Material.matchMaterial(plugin.getConfig().getString("back-button.material", "ARROW"));
         ItemStack back = new ItemStack(bm == null ? Material.ARROW : bm);
         ItemMeta bmeta = back.getItemMeta();
         bmeta.displayName(c(plugin.getConfig().getString("back-button.name", "&cKembali")));
         back.setItemMeta(bmeta);
-        inv.setItem(backSlot(cat), back);
-
-        p.openInventory(inv);
+        return back;
     }
 
-    public int backSlot(Category cat) {
+    public int backSlot(Category cat, int page) {
+        if (cat.backButton != null) return cat.backButton.slot;
         int off = Math.max(0, Math.min(8, plugin.getConfig().getInt("back-button.slot-in-last-row", 4)));
-        return (cat.rows - 1) * 9 + off;
+        return (pageRows(cat, page) - 1) * 9 + off;
+    }
+
+    public int pageRows(Category cat, int page) {
+        if (cat.pages.isEmpty()) return cat.rows;
+        int index = Math.max(0, Math.min(cat.pages.size() - 1, page));
+        return Math.max(1, Math.min(6, cat.pages.get(index).rows));
+    }
+
+    public String categoryButtonAction(Category cat, int page, int slot) {
+        if (cat.backButton != null && cat.backButton.slot == slot) return "back";
+        if (cat.pages.size() > 1) {
+            if (cat.previousButton != null && cat.previousButton.slot == slot) return "previous";
+            if (cat.nextButton != null && cat.nextButton.slot == slot) return "next";
+        }
+        if (slot == backSlot(cat, page)) return "back";
+        return null;
     }
 
     public Category categoryAtMainSlot(int slot) {
@@ -403,8 +519,10 @@ public class ShopManager {
         if (stack == null || stack.getType() == Material.AIR) return null;
         if (!stack.isSimilar(new ItemStack(stack.getType()))) return null;
         for (Category cat : categories.values()) {
-            for (ShopItem si : cat.items.values()) {
-                if (si.canSell() && si.material == stack.getType()) return si;
+            for (Category.Page page : cat.pages) {
+                for (ShopItem si : page.items.values()) {
+                    if (si.canSell() && si.material == stack.getType()) return si;
+                }
             }
         }
         return null;
@@ -424,8 +542,10 @@ public class ShopManager {
         if (m == null && n.startsWith("minecraft:")) m = Material.matchMaterial(n.substring("minecraft:".length()));
         if (m != null) return firstSellable(m);
         for (Category cat : categories.values()) {
-            for (ShopItem si : cat.items.values()) {
-                if (si.name != null && si.name.equalsIgnoreCase(n)) return si;
+            for (Category.Page page : cat.pages) {
+                for (ShopItem si : page.items.values()) {
+                    if (si.name != null && si.name.equalsIgnoreCase(n)) return si;
+                }
             }
         }
         return null;
@@ -434,9 +554,11 @@ public class ShopManager {
     public List<String> sellableSuggestions() {
         Set<String> values = new LinkedHashSet<>();
         for (Category cat : categories.values()) {
-            for (ShopItem si : cat.items.values()) {
-                if (si.canSell()) {
-                    values.add(si.material.name());
+            for (Category.Page page : cat.pages) {
+                for (ShopItem si : page.items.values()) {
+                    if (si.canSell()) {
+                        values.add(si.material.name());
+                    }
                 }
             }
         }
@@ -445,8 +567,10 @@ public class ShopManager {
 
     private ShopItem firstSellable(Material material) {
         for (Category cat : categories.values()) {
-            for (ShopItem si : cat.items.values()) {
-                if (si.canSell() && si.material == material) return si;
+            for (Category.Page page : cat.pages) {
+                for (ShopItem si : page.items.values()) {
+                    if (si.canSell() && si.material == material) return si;
+                }
             }
         }
         return null;
@@ -563,8 +687,10 @@ public class ShopManager {
             return false;
         }
         Map<ShopItem, Integer> lots = new LinkedHashMap<>();
-        for (ItemStack stack : p.getInventory().getContents()) {
-            addSellLot(stack, lots);
+        ItemStack[] contents = p.getInventory().getContents();
+        for (int i = 0; i < contents.length; i++) {
+            if (isArmorSlot(i)) continue;
+            addSellLot(contents[i], lots);
         }
         if (lots.isEmpty()) {
             p.sendMessage(c(msg("sell-nothing")));
@@ -577,6 +703,10 @@ public class ShopManager {
         if (stack == null || stack.getType() == Material.AIR) return;
         ShopItem si = findSellableItem(stack);
         if (si != null) lots.merge(si, stack.getAmount(), Integer::sum);
+    }
+
+    private static boolean isArmorSlot(int index) {
+        return index >= 36 && index <= 39;
     }
 
     private boolean sellLots(Player p, Map<ShopItem, Integer> lots) {
