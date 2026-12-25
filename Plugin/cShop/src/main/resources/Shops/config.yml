@@ -1,0 +1,12 @@
+# Menu utama /shop
+title: '&8&lShop'
+rows: 6
+
+# Daftar kategori yang di-import ke GUI.
+# key        = id kategori
+# gui-slot   = posisi ikon kategori di menu utama (0 - rows*9-1)
+# file       = path file kategori (relatif ke folder Shops/)
+categories:
+  block:
+    gui-slot: 27
+    file: 'category/Example_block.yml'

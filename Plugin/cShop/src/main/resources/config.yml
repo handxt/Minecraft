@@ -1,0 +1,38 @@
+# cShop - config utama
+prefix: '&8[&6cShop&8] '
+
+# Format uang di lore/pesan
+currency-symbol: '$'
+
+# Tombol kembali di menu kategori
+back-button:
+  material: ARROW
+  name: '&cKembali'
+  # slot dihitung dari bawah: 4 = tengah baris terakhir
+  slot-in-last-row: 4
+
+# Isi pembatas menu utama (kosongkan "material" untuk matiin)
+filler:
+  material: GRAY_STAINED_GLASS_PANE
+  name: ' '
+
+# Lore item di dalam kategori
+lore:
+  buy: '&aBeli: &f{price}'
+  sell: '&cJual: &f{price}'
+  cannot-buy: '&7Tidak bisa dibeli'
+  cannot-sell: '&7Tidak bisa dijual'
+  hint-buy: '&eKlik kiri &7= beli 1 &8| &eShift+kiri &7= beli 64'
+  hint-sell: '&eKlik kanan &7= jual 1 &8| &eShift+kanan &7= jual 64'
+
+messages:
+  no-permission: '&cKamu tidak punya izin.'
+  only-player: '&cCommand ini hanya untuk player.'
+  reloaded: '&aConfig cShop di-reload. Kategori dimuat: &f{count}'
+  bought: '&aBerhasil membeli &f{amount}x {item} &asenilai &f{price}&a.'
+  sold: '&aBerhasil menjual &f{amount}x {item} &asenilai &f{price}&a.'
+  not-enough-money: '&cUang kamu kurang. Butuh &f{price}&c.'
+  inventory-full: '&cInventory kamu penuh.'
+  not-enough-items: '&cKamu tidak punya &f{item}&c.'
+  not-for-sale: '&cItem ini tidak bisa dibeli.'
+  not-for-sell: '&cItem ini tidak bisa dijual.'

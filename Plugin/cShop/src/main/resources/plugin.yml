@@ -1,0 +1,16 @@
+name: cShop
+main: me.cshop.CShop
+version: ${project.version}
+api-version: '1.20'
+depend: [Vault]
+description: Shop GUI berbasis kategori
+commands:
+  shop:
+    description: Buka shop
+    aliases: [cshop]
+    usage: /shop [reload]
+permissions:
+  cshop.use:
+    default: true
+  cshop.admin:
+    default: op

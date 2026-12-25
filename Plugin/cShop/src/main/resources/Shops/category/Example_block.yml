@@ -1,0 +1,51 @@
+# Kategori: Block
+# Ikon di menu utama
+name: '&aBlocks'
+icon: GRASS_BLOCK
+lore:
+  - '&7Semua jenis block bangunan'
+  - ''
+  - '&eKlik untuk membuka'
+
+# Menu isi kategori
+title: '&8Shop &7» &aBlocks'
+rows: 6
+
+# buy / sell = harga per 1 item. Isi -1 untuk menonaktifkan.
+items:
+  stone:
+    material: STONE
+    slot: 10
+    buy: 10
+    sell: 2
+  cobblestone:
+    material: COBBLESTONE
+    slot: 11
+    buy: 6
+    sell: 1
+  dirt:
+    material: DIRT
+    slot: 12
+    buy: 4
+    sell: 1
+  oak_planks:
+    material: OAK_PLANKS
+    slot: 13
+    buy: 8
+    sell: 2
+  glass:
+    material: GLASS
+    slot: 14
+    buy: 12
+    sell: 3
+  bricks:
+    material: BRICKS
+    slot: 15
+    buy: 25
+    sell: 5
+  obsidian:
+    material: OBSIDIAN
+    slot: 16
+    buy: 150
+    sell: -1
+    # name: '&5Obsidian Spesial'   # opsional, override nama
