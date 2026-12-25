@@ -10,6 +10,7 @@ import org.bukkit.plugin.Plugin;
 import su.nightexpress.excellenteconomy.api.ExcellentEconomyAPI;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 
 public class CShop extends JavaPlugin {
@@ -99,11 +100,30 @@ public class CShop extends JavaPlugin {
                 manager.openSellGui(p);
                 return true;
             }
+            String first = args[0].toLowerCase();
             if (args.length == 1) {
-                manager.sellNamed(p, args[0], 1);
+                switch (first) {
+                    case "hand" -> {
+                        manager.sellHand(p);
+                        return true;
+                    }
+                    case "handall" -> {
+                        manager.sellHands(p);
+                        return true;
+                    }
+                    case "all" -> {
+                        manager.sellAll(p);
+                        return true;
+                    }
+                    default -> manager.sellNamed(p, args[0], 1);
+                }
                 return true;
             }
             if (args.length == 2) {
+                if (first.equals("hand") || first.equals("handall") || first.equals("all")) {
+                    p.sendMessage(ShopManager.c(manager.msg("sell-usage")));
+                    return true;
+                }
                 int amount;
                 try {
                     amount = Integer.parseInt(args[1]);
@@ -130,12 +150,20 @@ public class CShop extends JavaPlugin {
         if (command.equals("sell")) {
             if (args.length == 1) {
                 String prefix = args[0].toLowerCase();
-                return manager.sellableSuggestions().stream()
+                List<String> options = new ArrayList<>();
+                for (String sub : List.of("hand", "handall", "all")) {
+                    if (sub.startsWith(prefix)) options.add(sub);
+                }
+                manager.sellableSuggestions().stream()
                         .filter(s -> s.toLowerCase().startsWith(prefix))
-                        .limit(20)
-                        .toList();
+                        .forEach(options::add);
+                return options.stream().distinct().limit(20).toList();
             }
-            if (args.length == 2) return List.of("1", "16", "64");
+            if (args.length == 2) {
+                String first = args[0].toLowerCase();
+                if (first.equals("hand") || first.equals("handall") || first.equals("all")) return List.of();
+                return List.of("1", "16", "64");
+            }
         }
         return List.of();
     }

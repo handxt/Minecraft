@@ -7,6 +7,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -541,6 +542,121 @@ public class ShopManager {
         return true;
     }
 
+    public boolean sellHands(Player p) {
+        if (sellSessions.containsKey(p.getUniqueId())) {
+            p.sendMessage(c(msg("sell-gui-open")));
+            return false;
+        }
+        Map<ShopItem, Integer> lots = new LinkedHashMap<>();
+        addSellLot(p.getInventory().getItemInMainHand(), lots);
+        addSellLot(p.getInventory().getItemInOffHand(), lots);
+        if (lots.isEmpty()) {
+            p.sendMessage(c(msg("sell-nothing")));
+            return false;
+        }
+        return sellLots(p, lots);
+    }
+
+    public boolean sellAll(Player p) {
+        if (sellSessions.containsKey(p.getUniqueId())) {
+            p.sendMessage(c(msg("sell-gui-open")));
+            return false;
+        }
+        Map<ShopItem, Integer> lots = new LinkedHashMap<>();
+        for (ItemStack stack : p.getInventory().getContents()) {
+            addSellLot(stack, lots);
+        }
+        if (lots.isEmpty()) {
+            p.sendMessage(c(msg("sell-nothing")));
+            return false;
+        }
+        return sellLots(p, lots);
+    }
+
+    private void addSellLot(ItemStack stack, Map<ShopItem, Integer> lots) {
+        if (stack == null || stack.getType() == Material.AIR) return;
+        ShopItem si = findSellableItem(stack);
+        if (si != null) lots.merge(si, stack.getAmount(), Integer::sum);
+    }
+
+    private boolean sellLots(Player p, Map<ShopItem, Integer> lots) {
+        if (lots.isEmpty()) return false;
+
+        for (Map.Entry<ShopItem, Integer> entry : lots.entrySet()) {
+            if (entry.getValue() <= 0) return false;
+            if (!entry.getKey().canSell()) {
+                p.sendMessage(c(msg("not-for-sell")));
+                return false;
+            }
+            if (providerFor(entry.getKey()) == null) {
+                p.sendMessage(c(msg("currency-unavailable", "currency", effectiveCurrency(entry.getKey()))));
+                return false;
+            }
+            int available = countSellableFull(p, entry.getKey());
+            if (available < entry.getValue()) {
+                p.sendMessage(c(msg("sell-insufficient", "amount", String.valueOf(entry.getValue()),
+                        "available", String.valueOf(available), "item", pretty(entry.getKey().material))));
+                return false;
+            }
+        }
+
+        ItemStack[] snapshot = snapshotFullInventory(p);
+        List<String> currencies = new ArrayList<>();
+        List<Double> amounts = new ArrayList<>();
+        List<CurrencyProvider> providers = new ArrayList<>();
+
+        try {
+            for (Map.Entry<ShopItem, Integer> entry : lots.entrySet()) {
+                int removed = removeSellableFull(p, entry.getKey(), entry.getValue());
+                if (removed != entry.getValue()) {
+                    restoreFullInventory(p, snapshot);
+                    p.sendMessage(c(msg("inventory-full")));
+                    return false;
+                }
+            }
+
+            for (Map.Entry<ShopItem, Integer> entry : lots.entrySet()) {
+                String currencyId = effectiveCurrency(entry.getKey());
+                CurrencyProvider provider = providerFor(entry.getKey());
+                double total = entry.getKey().sell * entry.getValue();
+                if (!provider.deposit(p, currencyId, total)) {
+                    boolean refunded = refundDeposits(p, currencies, amounts, providers);
+                    restoreFullInventory(p, snapshot);
+                    p.sendMessage(c(msg(refunded ? "transaction-failed" : "sell-refund-failed")));
+                    return false;
+                }
+                currencies.add(currencyId);
+                amounts.add(total);
+                providers.add(provider);
+            }
+        } catch (RuntimeException e) {
+            plugin.getLogger().severe("Gagal proses sell batch: " + e.getMessage());
+            refundDeposits(p, currencies, amounts, providers);
+            restoreFullInventory(p, snapshot);
+            p.sendMessage(c(msg("transaction-failed")));
+            return false;
+        }
+
+        Map<String, Double> totals = new LinkedHashMap<>();
+        for (int i = 0; i < currencies.size(); i++) {
+            totals.merge(currencies.get(i), amounts.get(i), Double::sum);
+        }
+        sendSellActionBar(p, totals);
+        return true;
+    }
+
+    private boolean refundDeposits(Player p, List<String> currencies, List<Double> amounts, List<CurrencyProvider> providers) {
+        boolean allRefunded = true;
+        for (int i = providers.size() - 1; i >= 0; i--) {
+            if (!providers.get(i).withdraw(p, currencies.get(i), amounts.get(i))) {
+                allRefunded = false;
+                plugin.getLogger().severe("Gagal refund " + amounts.get(i) + " " + currencies.get(i)
+                        + " untuk " + p.getName());
+            }
+        }
+        return allRefunded;
+    }
+
     private int countSellableFull(Player p, ShopItem si) {
         int total = 0;
         for (ItemStack s : p.getInventory().getContents()) {
@@ -597,17 +713,6 @@ public class ShopManager {
         if (s.processing) return false;
         s.processing = true;
 
-        int needed = 0;
-        for (int i = 0; i < s.gui.getSize(); i++) {
-            ItemStack stack = s.gui.getItem(i);
-            if (stack != null && stack.getType() != Material.AIR && findSellableItem(stack) == null) needed++;
-        }
-        if (needed > countEmptyInventory(p)) {
-            s.processing = false;
-            p.sendMessage(c(msg("inventory-full")));
-            return false;
-        }
-
         boolean all = true;
         Map<String, Double> totals = new LinkedHashMap<>();
         for (int i = 0; i < s.gui.getSize(); i++) {
@@ -624,14 +729,16 @@ public class ShopManager {
                 }
             } else {
                 int dest = firstEmptyInventory(p);
-                if (dest < 0) {
-                    all = false;
-                    continue;
+                if (dest >= 0) {
+                    ItemStack[] contents = p.getInventory().getContents();
+                    contents[dest] = stack.clone();
+                    p.getInventory().setContents(contents);
+                    s.gui.setItem(i, null);
+                } else {
+                    Item spawned = p.getWorld().dropItemNaturally(p.getLocation(), stack.clone());
+                    if (spawned == null) all = false;
+                    else s.gui.setItem(i, null);
                 }
-                ItemStack[] contents = p.getInventory().getContents();
-                contents[dest] = stack.clone();
-                p.getInventory().setContents(contents);
-                s.gui.setItem(i, null);
             }
         }
 

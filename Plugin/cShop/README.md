@@ -12,8 +12,8 @@ Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kateg
 - Beli/jual item berdasarkan material dan slot, dengan harga per 1 item.
 - Quick action: klik kiri beli 1, shift-kiri beli 64, klik kanan jual 1, shift-kanan jual 64.
 - `/sellhand` menjual seluruh stack item di main hand.
-- `/sell [item] [jumlah]` menjual item tertentu; jumlah default 1. `/sell` tanpa argumen membuka chest jual.
-- Item dipindahkan dengan drag/klik chest normal; menutup GUI menjual item jual dan mengembalikan item non-jual ke inventory. Tidak ada tombol atau aturan klik khusus.
+- `/sell [item] [jumlah]` menjual item tertentu; jumlah default 1. `/sell hand` menjual main hand, `/sell handall` menjual main hand + offhand, dan `/sell all` menjual semua item jual di inventory (termasuk armor/offhand). `/sell` tanpa argumen membuka chest jual.
+- Item dipindahkan dengan drag/klik chest normal; menutup GUI menjual item jual dan mengembalikan item non-jual ke inventory. Kalau tidak ada slot kosong, item non-jual di-drop di lokasi player dan GUI tidak ditampilkan lagi. Tidak ada tombol atau aturan klik khusus.
 - Harga item duplikat di beberapa kategori disamakan ke harga kategori pertama, termasuk harga beli dan jual.
 - Currency per kategori dan per item, dengan fallback ke `default-currency`.
 - Integrasi Vault untuk currency primary, dan ExcellentEconomy API untuk currency non-primary seperti `coins`.
@@ -25,8 +25,8 @@ Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kateg
 ## Batasan penting
 
 - GUI jual adalah chest 6 baris tanpa tombol/panel jumlah; tidak ada preview total. Beli/jual lewat GUI kategori masih 1/64.
-- Item non-jual yang ada di chest jual dikembalikan ke inventory (slot kosong pertama) saat GUI ditutup, karena tidak ada tracking slot asli. Kalau inventory tidak punya cukup slot kosong, proses dibatalkan dan GUI ditampilkan lagi.
-- `/sellhand` hanya main hand, bukan offhand. `/sell [item]` membaca inventory player, termasuk armor/offhand, tapi tidak ender chest.
+- Item non-jual yang ada di chest jual dikembalikan ke inventory (slot kosong pertama) saat GUI ditutup. Kalau tidak ada slot kosong, item di-drop di lokasi player dan GUI tidak ditampilkan lagi; item drop bisa diambil ulang/diambil orang lain.
+- `/sellhand` hanya main hand, bukan offhand. `/sell [item]`, `/sell handall`, dan `/sell all` membaca inventory player, termasuk armor/offhand, tapi tidak ender chest. `/sell all` luas dan tanpa konfirmasi.
 - Penjualan masih memakai identitas material/plain; nama, lore, dan enchantment tidak dipakai sebagai validasi, jadi item meta berbeda bisa ikut dianggap sama atau tidak terdeteksi. Validasi identitas eksplisit belum ada.
 - Item di GUI dibuat sebagai item material biasa; config hanya mendukung override nama, bukan lore/enchantment per item.
 - Harga duplikat disamakan saat load ke harga kategori pertama. File `Shops/category/*.yml` tidak ditulis ulang; kalau admin mengedit harga lama, hasil setelah reload bisa berubah lagi sesuai urutan kategori.
@@ -61,8 +61,11 @@ Backup `plugins/cShop/` sebelum menghapus/mengganti konfigurasi, terutama jika i
 |---|---|---|
 | `/shop` atau `/cshop` | Buka menu utama | `cshop.use` (default: true untuk player) |
 | `/sellhand` | Jual seluruh stack item di main hand | `cshop.use` |
+| `/sell hand` | Jual seluruh stack main hand | `cshop.use` |
+| `/sell handall` | Jual item jual di main hand + offhand | `cshop.use` |
+| `/sell all` | Jual semua item jual di inventory, termasuk armor/offhand; tanpa konfirmasi | `cshop.use` |
 | `/sell [item] [jumlah]` | Jual item tertentu; jumlah default 1 | `cshop.use` |
-| `/sell` | Buka chest jual 6 baris; taruh item di dalam, lalu tutup untuk menjual. Item non-jual dikembalikan ke inventory | `cshop.use` |
+| `/sell` | Buka chest jual 6 baris; taruh item di dalam, lalu tutup untuk menjual. Item non-jual dikembalikan ke inventory atau di-drop kalau tidak ada slot kosong | `cshop.use` |
 | `/shop reload` | Muat ulang `config.yml` dan file `Shops/` | `cshop.admin` (default: op) |
 
 - Command untuk console hanya menampilkan pesan "command ini hanya untuk player"; buka GUI dari player.
@@ -100,7 +103,7 @@ Catatan: `saveDefaultConfig` hanya menyalin default bila `config.yml` belum ada.
 
 Kunci messages:
 
-- `no-permission`, `only-player`, `reloaded` (`{count}`), `bought` (`{amount}`, `{item}`, `{price}`), `not-enough-money` (`{price}`), `inventory-full`, `not-enough-items` (`{item}`), `not-for-sale`, `not-for-sell`, `currency-unavailable` (`{currency}`), `transaction-failed`, `sell-usage`, `sell-hand-empty`, `sell-item-not-found`, `sell-insufficient` (`{amount}`, `{available}`, `{item}`), `sell-amount-invalid`, `sell-gui-open`, `sell-gui-partial`.
+- `no-permission`, `only-player`, `reloaded` (`{count}`), `bought` (`{amount}`, `{item}`, `{price}`), `not-enough-money` (`{price}`), `inventory-full`, `not-enough-items` (`{item}`), `not-for-sale`, `not-for-sell`, `currency-unavailable` (`{currency}`), `transaction-failed`, `sell-usage`, `sell-hand-empty`, `sell-item-not-found`, `sell-insufficient` (`{amount}`, `{available}`, `{item}`), `sell-amount-invalid`, `sell-nothing`, `sell-refund-failed`, `sell-gui-open`, `sell-gui-partial`.
 
 ### `Shops/config.yml`
 
@@ -193,6 +196,9 @@ Aturan lain:
 ### Perintah jual
 
 - `/sellhand`: menjual seluruh stack item di main hand. Item non-jual memberi pesan error. Keberhasilan menampilkan Action Bar `+<nominal>`.
+- `/sell hand`: sama dengan `/sellhand`, menjual seluruh stack main hand.
+- `/sell handall`: menjual semua item jual di main hand + offhand. Kalau keduanya memakai item sama, jumlah digabung.
+- `/sell all`: menjual semua item jual di inventory, termasuk armor/offhand. Proses batch: validasi semua dulu, baru hapus/deposit; kalau deposit gagal, sukses sebelumnya di-refund dan inventory dikembalikan. Tanpa konfirmasi.
 - `/sell [item] [jumlah]`: menjual item tertentu. Jika jumlah tidak diisi, default 1. Contoh: `/sell diamond 16`.
   - `[item]` bisa material (`diamond`, `minecraft:diamond`) atau nama item di config. Argumen item satu token; nama dengan spasi gunakan material.
   - Jika jumlah lebih besar dari stok, command menolak dan menampilkan stok tersedia.
@@ -201,11 +207,11 @@ Aturan lain:
 - `/sell`: membuka chest jual 6 baris yang kosong, mirip chest biasa.
   - Tidak ada tombol dan tidak ada aturan klik khusus. Gunakan drag/klik chest normal untuk memindahkan item.
   - Untuk menjual sebagian suatu stack, pindahkan hanya bagian yang diinginkan ke chest (mis. satu item) sebelum menutup. Item yang tetap di inventory tidak terjual.
-  - Menutup chest dengan ESC/X akan menjual semua item jual di dalamnya dan mengembalikan item non-jual ke inventory (slot kosong pertama).
-  - Kalau ada item non-jual dan inventory tidak punya cukup slot kosong, proses dibatalkan, pesan error muncul, dan chest ditampilkan lagi.
+  - Menutup chest dengan ESC/X akan menjual semua item jual di dalamnya dan mengembalikan item non-jual ke inventory (slot kosong pertama). Kalau tidak ada slot kosong, item non-jual di-drop di lokasi player dan GUI tidak ditampilkan lagi.
+  - Kalau drop gagal, GUI ditampilkan lagi sebagai fallback. Item yang ter-drop bisa diambil ulang/diambil orang lain.
   - Untuk membatalkan jual, keluarkan item dari chest sebelum menutup; item di luar chest tidak dijual.
-- Keberhasilan jual selalu memakai Action Bar, bukan chat: `/sellhand`, `/sell [item] [jumlah]`, dan chest `/sell` menampilkan `+<nominal>`. Pada chest dengan beberapa currency, total ditampilkan per currency, dipisahkan ` | `. Error tetap chat.
-- `/sell [item]` dan `/sellhand` tidak membuka chest; mereka langsung menjual. Jika chest jual masih terbuka, command memberi pesan "GUI jual masih terbuka".
+- Keberhasilan jual selalu memakai Action Bar, bukan chat: `/sellhand`, `/sell hand`, `/sell handall`, `/sell all`, `/sell [item] [jumlah]`, dan chest `/sell` menampilkan `+<nominal>`. Pada transaksi dengan beberapa currency, total ditampilkan per currency, dipisahkan ` | `. Error tetap chat.
+- `/sell [item]`, `/sell hand`, `/sell handall`, dan `/sell all` tidak membuka chest; mereka langsung menjual. Jika chest jual masih terbuka, command memberi pesan "GUI jual masih terbuka".
 
 Belum ada panel jumlah/preview total di chest jual, dan sell all lewat GUI kategori masih 1/64. Jual cepat di GUI kategori tetap 1/64.
 
@@ -244,7 +250,7 @@ Struktur utama:
 - **Perubahan `default-currency`/`vault-currency-id` tidak berbeda setelah reload**: `/shop reload` tidak membangun ulang provider currency. Restart server.
 - **EE 2.8.0 error/ tidak jalan di Paper 26.3**: EE 2.8.0 hanya resmi sampai 26.1.2. Cek console, coba EE versi lain yang mendukung 26.3, turunkan Paper, atau pakai Vault-only satu currency.
 - **Item tidak muncul / slot kosong**: cek `material`, `slot`, `rows`, dan duplikat slot. Warning ada di console.
-- **Item non-jual di chest jual**: saat chest ditutup, item non-jual dikembalikan ke inventory (slot kosong pertama). Kalau inventory penuh, proses dibatalkan dan chest ditampilkan lagi. Untuk menjual sebagian, pindahkan hanya bagian yang diinginkan ke chest sebelum menutup.
+- **Item non-jual di chest jual**: saat chest ditutup, item non-jual dikembalikan ke inventory slot kosong pertama. Kalau tidak ada slot kosong, item di-drop di lokasi player dan GUI tidak ditampilkan lagi; item drop bisa diambil ulang/diambil orang lain. Kalau drop gagal, GUI ditampilkan lagi sebagai fallback.
 - **`/sell` menolak "item tidak ditemukan"**: cek material/nama item, stok, dan apakah item punya harga `sell` di kategori. Untuk `/sell [item] [jumlah]`, stok dibaca dari inventory player, bukan ender chest.
 - **Harga duplikat masih beda di file config**: cShop menyamakan harga di memori saat load ke kategori pertama. File YAML tidak ditulis ulang; edit semua harga atau ubah urutan kategori bila ingin harga lain.
 - **Konfigurasi tidak berubah**: pastikan Anda mengedit file di `plugins/cShop/`, bukan file di jar; jalankan `/shop reload` sebagai admin, atau restart. Perubahan provider currency butuh restart.
@@ -254,7 +260,8 @@ Struktur utama:
 ## Limitations dan roadmap
 
 - GUI jumlah/preview total dan sell all lewat GUI kategori masih Fase 1. Perintah sell dan chest jual normal sudah ada, tetapi belum ada panel jumlah.
-- Chest jual memakai perilaku chest normal; item non-jual dikembalikan ke inventory saat tutup, bukan ke slot asli, karena tidak ada tracking asal. Kalau inventory penuh, proses ditolak dan chest dibuka lagi.
+- Chest jual memakai perilaku chest normal; item non-jual dikembalikan ke inventory slot kosong pertama, atau di-drop di lokasi player kalau tidak ada slot kosong. Item drop bisa diambil ulang/diambil orang lain.
+- `/sell all` luas dan tanpa konfirmasi, termasuk armor/offhand; hati-hati saat memakainya.
 - Harga duplikat disamakan saat load ke harga kategori pertama. File config tidak ditulis ulang; bila admin mengedit harga lama, hasil setelah reload bisa berubah lagi.
 - Validasi identitas item (nama/lore/enchantment) sebelum jual — agar item meta sama tidak ikut terjual.
 - Per-item permission, halaman, price modifier, jenis item, API/event, dan versi config/migrasi — tahap berikutnya.
@@ -273,3 +280,4 @@ Changelog singkat:
 | 2026-12-25 | 1.0.0 | README awal: Paper 26.3/Java 25, multi-currency Vault/EE, rollback transaksi, cooldown/drag, build wrapper, dan batasan. |
 | 2026-12-25 | 1.0.0 | Fitur sell: `/sellhand`, `/sell [item] [jumlah]`, GUI jual drag/auto-sell-on-close, restore slot non-jual, normalisasi harga duplikat ke kategori pertama, dan non-jual tanpa penggabungan. |
 | 2026-12-25 | 1.0.0 | Penyesuaian `/sell`: chest 6 baris normal tanpa tombol/aturan klik; non-jual dikembalikan ke inventory; notifikasi keberhasilan jual memakai Action Bar `+<nominal>`, termasuk agregasi per currency di chest. |
+| 2026-12-26 | 1.1.0 | Fase 1.1: `/sell hand`, `/sell handall`, `/sell all` batch dengan validasi, rollback/refund deposit, Action Bar per currency, tab completion, dan fallback drop non-jual saat inventory penuh. |

@@ -2,7 +2,13 @@
 
 **Lokasi:** `Plugin/cShop/SCHEDULE.md`
 **Acuan:** dokumentasi ShopGUI+ di `docs.brcdev.net` dan kode cShop yang ada.
-**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan dan build hijau. Uji server Paper/ExcellentEconomy di Paper 26.3 masih perlu.
+**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan; verifikasi runtime masih pending.
+
+## Keputusan pending
+
+- Item non-jual di chest jual: dikembalikan ke slot kosong inventory pertama. Keputusan ini disepakati.
+- Jika tidak ada slot kosong: item non-jual di-drop di lokasi player, tidak perlu kembali ke GUI dan GUI tidak ditampilkan lagi. Status: PENDING verifikasi runtime; implementasi masuk Fase 1.1. Item yang ter-drop bisa diambil ulang/diambil orang lain.
+- `/sell hand` = main hand; `/sell handall` = main hand + offhand; `/sell all` = semua item jual di inventory, termasuk armor/offhand. Status: implementasi Fase 1.1; verifikasi runtime pending.
 
 ## 1. Tujuan
 
@@ -147,6 +153,31 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 - Belum ada uji server Paper 26.3/EE 2.8.0.
 
 **Kriteria selesai Fase 1a:** build bersih; `/sellhand` menjual seluruh stack; `/sell item` default 1; `/sell item jumlah` menolak jika kurang stok; `/sell` membuka chest normal, item bisa drag/klik, tutup menjual/jumlahkan action bar, non-jual kembali ke inventory; partial sale ditolak jika non-jual tidak muat; harga duplikat sama; tidak ada dupe/kehilangan pada transaksi normal. Uji server dan kasus gagal deposit/withdraw masih perlu.
+
+---
+
+### Fase 1.1 — Command jual hand/handall/all (diimplementasikan)
+
+**Tujuan:** memberi jual batch tanpa membuka GUI, dengan scope jelas dan transaksi yang lebih aman dari jual sebagian berurutan.
+
+**Yang sudah dikembangkan:**
+- `/sell hand`: menjual seluruh stack main hand. Sama seperti `/sellhand`.
+- `/sell handall`: menjual semua item jual di main hand + offhand. Kalau main dan offhand memakai item sama, jumlah digabung jadi satu transaksi.
+- `/sell all`: menjual semua item jual di inventory player, termasuk armor/offhand. Semua material jual digabung per item, lalu diproses batch.
+- Batch menvalidasi semua lot dulu: bisa dijual, currency tersedia, dan stok cukup. Baru setelah itu item dihapus dan deposit dijalankan.
+- Kalau deposit gagal setelah satu atau beberapa deposit berhasil, berhasil lalu di-refund mundur; inventory dikembalikan dari snapshot. Kalau refund gagal, pesan khusus dan ada log severe.
+- Keberhasilan memakai Action Bar total per currency, dipisah ` | ` untuk banyak currency.
+- Tab completion `/sell` menampilkan `hand`, `handall`, `all`, plus item jual.
+- Item non-jual di chest `/sell`: kembali ke slot kosong pertama. Kalau tidak ada slot kosong, di-drop di lokasi player; GUI tidak ditampilkan lagi. Kalau drop gagal, GUI ditampilkan lagi sebagai fallback.
+
+**Batasan Fase 1.1:**
+- `/sell all` luas dan tanpa konfirmasi; termasuk armor/offhand. Ini bisa tidak disengaja jika kurang hati-hati.
+- Item yang ter-drop berada di dunia dan bisa diambil ulang/diambil orang lain; tidak disimpan ke GUI.
+- Tetap tanpa panel jumlah/preview GUI, dan quick action GUI kategori tetap 1/64.
+- Identitas item masih material/plain; kebijakan currency/multi-currency belum berubah.
+- Verifikasi runtime Paper 26.3/EE 2.8.0 masih pending.
+
+**Kriteria selesai Fase 1.1:** `/sell hand`, `/sell handall`, dan `/sell all` bekerja untuk 1/64/stack ganda; stok kurang ditolak sebelum menghapus item; deposit gagal di tengah batch memulihkan inventory dan refund; non-jual tanpa slot kosong ter-drop tanpa membuka GUI; Action Bar benar; tidak ada dupe/kehilangan pada transaksi normal. Uji runtime masih perlu.
 
 ---
 
