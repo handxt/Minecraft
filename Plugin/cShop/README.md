@@ -200,6 +200,7 @@ Aturan lain:
 - `/sell handall`: menjual semua item jual di main hand + offhand. Kalau keduanya memakai item sama, jumlah digabung.
 - `/sell all`: menjual semua item jual di inventory, termasuk armor/offhand. Proses batch: validasi semua dulu, baru hapus/deposit; kalau deposit gagal, sukses sebelumnya di-refund dan inventory dikembalikan. Tanpa konfirmasi.
 - `/sell [item] [jumlah]`: menjual item tertentu. Jika jumlah tidak diisi, default 1. Contoh: `/sell diamond 16`.
+  - `hand`, `handall`, dan `all` dianggap subcommand, bukan nama item.
   - `[item]` bisa material (`diamond`, `minecraft:diamond`) atau nama item di config. Argumen item satu token; nama dengan spasi gunakan material.
   - Jika jumlah lebih besar dari stok, command menolak dan menampilkan stok tersedia.
   - Jika item ada di beberapa kategori dengan harga berbeda, harga kategori pertama dipakai.
@@ -252,6 +253,7 @@ Struktur utama:
 - **Item tidak muncul / slot kosong**: cek `material`, `slot`, `rows`, dan duplikat slot. Warning ada di console.
 - **Item non-jual di chest jual**: saat chest ditutup, item non-jual dikembalikan ke inventory slot kosong pertama. Kalau tidak ada slot kosong, item di-drop di lokasi player dan GUI tidak ditampilkan lagi; item drop bisa diambil ulang/diambil orang lain. Kalau drop gagal, GUI ditampilkan lagi sebagai fallback.
 - **`/sell` menolak "item tidak ditemukan"**: cek material/nama item, stok, dan apakah item punya harga `sell` di kategori. Untuk `/sell [item] [jumlah]`, stok dibaca dari inventory player, bukan ender chest.
+- **`/sell all` menjual lebih banyak dari yang diinginkan**: memang luas dan tanpa konfirmasi, termasuk armor/offhand. Gunakan `/sell [item] [jumlah]` untuk selektif.
 - **Harga duplikat masih beda di file config**: cShop menyamakan harga di memori saat load ke kategori pertama. File YAML tidak ditulis ulang; edit semua harga atau ubah urutan kategori bila ingin harga lain.
 - **Konfigurasi tidak berubah**: pastikan Anda mengedit file di `plugins/cShop/`, bukan file di jar; jalankan `/shop reload` sebagai admin, atau restart. Perubahan provider currency butuh restart.
 - **Build gagal**: pastikan JDK 25, `./mvnw` bisa dijalankan, dan koneksi internet tersedia untuk dependency.
