@@ -1,8 +1,13 @@
 # cShop - config utama
 prefix: '&8[&6cShop&8] '
 
-# Format uang di lore/pesan
-currency-symbol: '$'
+# Format currency disediakan provider Vault/ExcellentEconomy.
+# default-currency dan vault-currency-id menentukan currency yang dipakai.
+default-currency: 'money'
+vault-currency-id: 'money'
+
+# Jeda antar klik di GUI (ms) untuk mencegah click spam.
+click-cooldown-ms: 250
 
 # Tombol kembali di menu kategori
 back-button:
@@ -30,9 +35,17 @@ messages:
   only-player: '&cCommand ini hanya untuk player.'
   reloaded: '&aConfig cShop di-reload. Kategori dimuat: &f{count}'
   bought: '&aBerhasil membeli &f{amount}x {item} &asenilai &f{price}&a.'
-  sold: '&aBerhasil menjual &f{amount}x {item} &asenilai &f{price}&a.'
   not-enough-money: '&cUang kamu kurang. Butuh &f{price}&c.'
   inventory-full: '&cInventory kamu penuh.'
   not-enough-items: '&cKamu tidak punya &f{item}&c.'
   not-for-sale: '&cItem ini tidak bisa dibeli.'
   not-for-sell: '&cItem ini tidak bisa dijual.'
+  currency-unavailable: '&cCurrency tidak tersedia: &f{currency}'
+  transaction-failed: '&cTransaksi gagal. Silakan coba lagi.'
+  sell-usage: '&cPenggunaan: &f/sellhand &8| &f/sell [item] [jumlah]'
+  sell-hand-empty: '&cKamu tidak memegang item.'
+  sell-item-not-found: '&cItem tidak ditemukan atau tidak bisa dijual.'
+  sell-insufficient: '&cKamu hanya punya &f{available}x {item}&c. Kamu meminta &f{amount}x.'
+  sell-amount-invalid: '&cJumlah harus lebih dari 0.'
+  sell-gui-open: '&cGUI jual masih terbuka.'
+  sell-gui-partial: '&cGUI jual tidak dapat diproses sepenuhnya. GUI ditampilkan lagi.'

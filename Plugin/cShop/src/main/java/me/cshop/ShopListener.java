@@ -1,18 +1,30 @@
 package me.cshop;
 
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 public class ShopListener implements Listener {
 
+    private final CShop plugin;
     private final ShopManager manager;
+    private final long cooldownMs;
+    private final Map<UUID, Long> lastClick = new HashMap<>();
 
-    public ShopListener(ShopManager manager) {
+    public ShopListener(CShop plugin, ShopManager manager) {
+        this.plugin = plugin;
         this.manager = manager;
+        this.cooldownMs = Math.max(0, plugin.getConfig().getInt("click-cooldown-ms", 250));
     }
 
     @EventHandler
@@ -26,7 +38,12 @@ public class ShopListener implements Listener {
         e.setCancelled(true); // cegah ambil/taruh item & shift-click dari inventory player
 
         if (!(e.getWhoClicked() instanceof Player p)) return;
-        if (e.getClickedInventory() == null || e.getClickedInventory() != e.getView().getTopInventory()) return;
+        if (e.getClickedInventory() == null || !e.getClickedInventory().equals(p.getOpenInventory().getTopInventory())) return;
+
+        long now = System.currentTimeMillis();
+        Long last = lastClick.get(p.getUniqueId());
+        if (last != null && now - last < cooldownMs) return;
+        lastClick.put(p.getUniqueId(), now);
 
         int slot = e.getSlot();
 
@@ -54,5 +71,41 @@ public class ShopListener implements Listener {
             case SHIFT_RIGHT -> manager.sell(p, si, 64);
             default -> { }
         }
+    }
+
+    @EventHandler
+    public void onClose(InventoryCloseEvent e) {
+        if (!(e.getPlayer() instanceof Player p)) return;
+        if (!(e.getView().getTopInventory().getHolder() instanceof SellHolder)) return;
+        ShopManager.SellSession s = manager.getSession(p);
+        if (s == null || s.processing) return;
+        Bukkit.getScheduler().runTask(plugin, () -> finishSellGui(p, s));
+    }
+
+    private void finishSellGui(Player p, ShopManager.SellSession s) {
+        if (manager.getSession(p) != s) return;
+        if (!p.isOnline()) {
+            manager.returnAllGuiItems(p, s);
+            manager.removeSession(p);
+            return;
+        }
+        if (manager.processSellGui(p, s)) {
+            manager.removeSession(p);
+        } else {
+            p.sendMessage(ShopManager.c(manager.msg("sell-gui-partial")));
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (p.isOnline() && manager.getSession(p) == s) p.openInventory(s.gui);
+            });
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        ShopManager.SellSession s = manager.getSession(e.getPlayer());
+        if (s == null) return;
+        if (!manager.returnAllGuiItems(e.getPlayer(), s)) {
+            plugin.getLogger().warning("Gagal mengembalikan semua item pada quit untuk " + e.getPlayer().getName() + "; sisa item ada di GUI jual.");
+        }
+        manager.removeSession(e.getPlayer());
     }
 }

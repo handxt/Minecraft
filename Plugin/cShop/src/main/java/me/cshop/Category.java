@@ -15,6 +15,7 @@ public class Category {
     public List<String> lore = new ArrayList<>();
     public String title;
     public int rows;
+    public String currency; // boleh null = pakai currency default
     public final Map<Integer, ShopItem> items = new LinkedHashMap<>();
 
     public Category(String id, int guiSlot) {

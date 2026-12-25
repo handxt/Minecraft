@@ -3,7 +3,7 @@ package me.cshop;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import net.milkbowl.vault.economy.Economy;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -11,25 +11,32 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 public class ShopManager {
 
     private final CShop plugin;
-    private Economy economy;
+    private final CurrencyService currencyService;
     private String mainTitle = "&8Shop";
     private int mainRows = 6;
     private final Map<String, Category> categories = new LinkedHashMap<>();
+    private final Map<UUID, SellSession> sellSessions = new HashMap<>();
 
-    public ShopManager(CShop plugin) {
+    private static final int SELL_ROWS = 6;
+
+    public ShopManager(CShop plugin, CurrencyService currencyService) {
         this.plugin = plugin;
+        this.currencyService = currencyService;
     }
 
     /* ---------------- util ---------------- */
@@ -37,12 +44,6 @@ public class ShopManager {
     public static Component c(String s) {
         return LegacyComponentSerializer.legacyAmpersand().deserialize(s == null ? "" : s)
                 .decoration(TextDecoration.ITALIC, false);
-    }
-
-    public String money(double v) {
-        String sym = plugin.getConfig().getString("currency-symbol", "$");
-        if (v == Math.floor(v)) return sym + (long) v;
-        return sym + String.format(Locale.US, "%.2f", v);
     }
 
     public String msg(String key, String... pairs) {
@@ -64,14 +65,6 @@ public class ShopManager {
     public int categoryCount() { return categories.size(); }
 
     /* ---------------- load ---------------- */
-
-    public boolean setupEconomy() {
-        RegisteredServiceProvider<Economy> rsp =
-                plugin.getServer().getServicesManager().getRegistration(Economy.class);
-        if (rsp == null) return false;
-        economy = rsp.getProvider();
-        return true;
-    }
 
     public void load() {
         categories.clear();
@@ -107,6 +100,7 @@ public class ShopManager {
             cat.lore = y.getStringList("lore");
             cat.title = y.getString("title", cat.name);
             cat.rows = Math.max(1, Math.min(6, y.getInt("rows", 6)));
+            cat.currency = y.getString("currency");
 
             ConfigurationSection items = y.getConfigurationSection("items");
             if (items != null) {
@@ -123,11 +117,47 @@ public class ShopManager {
                         plugin.getLogger().warning("Slot tidak valid di " + f.getName() + " > " + key);
                         continue;
                     }
-                    cat.items.put(slot, new ShopItem(mat, is.getString("name"),
-                            is.getDouble("buy", -1), is.getDouble("sell", -1)));
+                    if (cat.items.containsKey(slot)) {
+                        plugin.getLogger().warning("Slot " + slot + " duplikat di " + f.getName() + " > " + key);
+                        continue;
+                    }
+                    double buy = is.getDouble("buy", -1);
+                    double sell = is.getDouble("sell", -1);
+                    if (buy < -1 || sell < -1) {
+                        plugin.getLogger().warning("Harga tidak valid di " + f.getName() + " > " + key);
+                        continue;
+                    }
+                    String itemCurrency = is.getString("currency");
+                    if (itemCurrency == null || itemCurrency.isBlank()) {
+                        itemCurrency = cat.currency;
+                    }
+                    cat.items.put(slot, new ShopItem(mat, is.getString("name"), buy, sell, itemCurrency));
                 }
             }
             categories.put(id, cat);
+        }
+    }
+
+    private void unifyPrices() {
+        Map<Material, Double> buyPrices = new HashMap<>();
+        Map<Material, Double> sellPrices = new HashMap<>();
+        for (Category cat : categories.values()) {
+            for (ShopItem si : cat.items.values()) {
+                if (si.buy >= 0) {
+                    Double old = buyPrices.putIfAbsent(si.material, si.buy);
+                    if (old != null && old != si.buy) {
+                        plugin.getLogger().warning("Harga beli " + si.material + " disamakan ke " + old + " (kategori pertama).");
+                        si.buy = old;
+                    }
+                }
+                if (si.sell >= 0) {
+                    Double old = sellPrices.putIfAbsent(si.material, si.sell);
+                    if (old != null && old != si.sell) {
+                        plugin.getLogger().warning("Harga jual " + si.material + " disamakan ke " + old + " (kategori pertama).");
+                        si.sell = old;
+                    }
+                }
+            }
         }
     }
 
@@ -175,10 +205,10 @@ public class ShopManager {
             List<Component> lore = new ArrayList<>();
             lore.add(c(""));
             lore.add(c(si.canBuy()
-                    ? plugin.getConfig().getString("lore.buy", "").replace("{price}", money(si.buy))
+                    ? plugin.getConfig().getString("lore.buy", "").replace("{price}", priceFor(si, si.buy))
                     : plugin.getConfig().getString("lore.cannot-buy", "")));
             lore.add(c(si.canSell()
-                    ? plugin.getConfig().getString("lore.sell", "").replace("{price}", money(si.sell))
+                    ? plugin.getConfig().getString("lore.sell", "").replace("{price}", priceFor(si, si.sell))
                     : plugin.getConfig().getString("lore.cannot-sell", "")));
             lore.add(c(""));
             if (si.canBuy()) lore.add(c(plugin.getConfig().getString("lore.hint-buy", "")));
@@ -221,29 +251,121 @@ public class ShopManager {
         return free;
     }
 
+    private String effectiveCurrency(ShopItem si) {
+        return si.currency == null || si.currency.isBlank() ? currencyService.getDefaultId() : si.currency;
+    }
+
+    private CurrencyProvider providerFor(ShopItem si) {
+        return currencyService.resolve(effectiveCurrency(si));
+    }
+
+    private String priceFor(ShopItem si, double amount) {
+        CurrencyProvider provider = providerFor(si);
+        if (provider == null) return String.valueOf(amount);
+        return provider.format(effectiveCurrency(si), amount);
+    }
+
+    private int countItems(Player p, Material material) {
+        int total = 0;
+        for (ItemStack s : p.getInventory().getStorageContents()) {
+            if (s != null && s.getType() == material && s.isSimilar(new ItemStack(material))) {
+                total += s.getAmount();
+            }
+        }
+        return total;
+    }
+
+    private ItemStack[] snapshotInventory(Player p) {
+        ItemStack[] contents = p.getInventory().getStorageContents();
+        ItemStack[] copy = new ItemStack[contents.length];
+        for (int i = 0; i < contents.length; i++) {
+            copy[i] = contents[i] == null ? null : contents[i].clone();
+        }
+        return copy;
+    }
+
+    private void restoreInventory(Player p, ItemStack[] snapshot) {
+        ItemStack[] copy = new ItemStack[snapshot.length];
+        for (int i = 0; i < snapshot.length; i++) {
+            copy[i] = snapshot[i] == null ? null : snapshot[i].clone();
+        }
+        p.getInventory().setStorageContents(copy);
+    }
+
+    private void removeItems(Player p, Material material, int amount) {
+        if (amount <= 0) return;
+        ItemStack[] contents = p.getInventory().getStorageContents();
+        int left = amount;
+        for (int i = 0; i < contents.length && left > 0; i++) {
+            ItemStack s = contents[i];
+            if (s == null || s.getType() != material || !s.isSimilar(new ItemStack(material))) continue;
+            int take = Math.min(left, s.getAmount());
+            if (s.getAmount() == take) {
+                contents[i] = null;
+            } else {
+                s.setAmount(s.getAmount() - take);
+            }
+            left -= take;
+        }
+        p.getInventory().setStorageContents(contents);
+    }
+
+    private int leftoverAmount(Map<Integer, ItemStack> items) {
+        int total = 0;
+        if (items == null) return 0;
+        for (ItemStack s : items.values()) {
+            if (s != null) total += s.getAmount();
+        }
+        return total;
+    }
+
     public void buy(Player p, ShopItem si, int amount) {
         if (!si.canBuy()) {
             p.sendMessage(c(msg("not-for-sale")));
             return;
         }
+        if (amount <= 0) return;
+        String currencyId = effectiveCurrency(si);
+        CurrencyProvider provider = providerFor(si);
+        if (provider == null) {
+            p.sendMessage(c(msg("currency-unavailable", "currency", currencyId)));
+            return;
+        }
         double total = si.buy * amount;
-        if (economy.getBalance(p) < total) {
-            p.sendMessage(c(msg("not-enough-money", "price", money(total))));
+        if (!provider.hasBalance(p, currencyId, total)) {
+            p.sendMessage(c(msg("not-enough-money", "price", provider.format(currencyId, total))));
             return;
         }
         if (freeSpace(p, si.material) < amount) {
             p.sendMessage(c(msg("inventory-full")));
             return;
         }
-        economy.withdrawPlayer(p, total);
+        ItemStack[] snapshot = snapshotInventory(p);
+        if (!provider.withdraw(p, currencyId, total)) {
+            p.sendMessage(c(msg("transaction-failed")));
+            return;
+        }
         int left = amount;
+        boolean success = true;
         while (left > 0) {
-            int n = Math.min(left, si.material.getMaxStackSize());
-            p.getInventory().addItem(new ItemStack(si.material, n));
-            left -= n;
+            int stack = Math.min(left, si.material.getMaxStackSize());
+            Map<Integer, ItemStack> leftover = p.getInventory().addItem(new ItemStack(si.material, stack));
+            if (leftoverAmount(leftover) > 0) {
+                success = false;
+                break;
+            }
+            left -= stack;
+        }
+        if (!success) {
+            restoreInventory(p, snapshot);
+            if (!provider.deposit(p, currencyId, total)) {
+                plugin.getLogger().severe("Gagal mengembalikan saldo setelah gagal memberi item: " + total);
+            }
+            p.sendMessage(c(msg("inventory-full")));
+            return;
         }
         p.sendMessage(c(msg("bought", "amount", String.valueOf(amount),
-                "item", pretty(si.material), "price", money(total))));
+                "item", pretty(si.material), "price", provider.format(currencyId, total))));
     }
 
     public void sell(Player p, ShopItem si, int amount) {
@@ -251,32 +373,349 @@ public class ShopManager {
             p.sendMessage(c(msg("not-for-sell")));
             return;
         }
-        int have = 0;
-        for (ItemStack s : p.getInventory().getStorageContents()) {
-            if (s != null && s.getType() == si.material && s.isSimilar(new ItemStack(si.material))) have += s.getAmount();
+        if (amount <= 0) return;
+        String currencyId = effectiveCurrency(si);
+        CurrencyProvider provider = providerFor(si);
+        if (provider == null) {
+            p.sendMessage(c(msg("currency-unavailable", "currency", currencyId)));
+            return;
         }
-        if (have <= 0) {
+        int have = countItems(p, si.material);
+        if (have < amount) {
             p.sendMessage(c(msg("not-enough-items", "item", pretty(si.material))));
             return;
         }
-        int sellAmount = Math.min(have, amount);
-        int toRemove = sellAmount;
-        ItemStack[] contents = p.getInventory().getStorageContents();
-        for (int i = 0; i < contents.length && toRemove > 0; i++) {
-            ItemStack s = contents[i];
-            if (s == null || s.getType() != si.material || !s.isSimilar(new ItemStack(si.material))) continue;
-            if (s.getAmount() <= toRemove) {
-                toRemove -= s.getAmount();
-                contents[i] = null;
-            } else {
-                s.setAmount(s.getAmount() - toRemove);
-                toRemove = 0;
+        double total = si.sell * amount;
+        ItemStack[] snapshot = snapshotInventory(p);
+        removeItems(p, si.material, amount);
+        if (!provider.deposit(p, currencyId, total)) {
+            restoreInventory(p, snapshot);
+            p.sendMessage(c(msg("transaction-failed")));
+            return;
+        }
+        p.sendActionBar(c("+" + provider.format(currencyId, total)));
+    }
+
+    /* ---------------- penjualan / GUI jual ---------------- */
+
+    public ShopItem findSellableItem(ItemStack stack) {
+        if (stack == null || stack.getType() == Material.AIR) return null;
+        if (!stack.isSimilar(new ItemStack(stack.getType()))) return null;
+        for (Category cat : categories.values()) {
+            for (ShopItem si : cat.items.values()) {
+                if (si.canSell() && si.material == stack.getType()) return si;
             }
         }
-        p.getInventory().setStorageContents(contents);
-        double total = si.sell * sellAmount;
-        economy.depositPlayer(p, total);
-        p.sendMessage(c(msg("sold", "amount", String.valueOf(sellAmount),
-                "item", pretty(si.material), "price", money(total))));
+        return null;
+    }
+
+    private boolean matchesSellable(ItemStack stack, ShopItem si) {
+        if (stack == null || stack.getType() == Material.AIR) return false;
+        if (stack.getType() != si.material) return false;
+        return stack.isSimilar(new ItemStack(si.material));
+    }
+
+    public ShopItem findSellByName(String input) {
+        if (input == null) return null;
+        String n = input.trim();
+        if (n.isEmpty()) return null;
+        Material m = Material.matchMaterial(n);
+        if (m == null && n.startsWith("minecraft:")) m = Material.matchMaterial(n.substring("minecraft:".length()));
+        if (m != null) return firstSellable(m);
+        for (Category cat : categories.values()) {
+            for (ShopItem si : cat.items.values()) {
+                if (si.name != null && si.name.equalsIgnoreCase(n)) return si;
+            }
+        }
+        return null;
+    }
+
+    public List<String> sellableSuggestions() {
+        Set<String> values = new LinkedHashSet<>();
+        for (Category cat : categories.values()) {
+            for (ShopItem si : cat.items.values()) {
+                if (si.canSell()) {
+                    values.add(si.material.name());
+                }
+            }
+        }
+        return new ArrayList<>(values);
+    }
+
+    private ShopItem firstSellable(Material material) {
+        for (Category cat : categories.values()) {
+            for (ShopItem si : cat.items.values()) {
+                if (si.canSell() && si.material == material) return si;
+            }
+        }
+        return null;
+    }
+
+    public boolean sellHand(Player p) {
+        if (sellSessions.containsKey(p.getUniqueId())) {
+            p.sendMessage(c(msg("sell-gui-open")));
+            return false;
+        }
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        if (hand == null || hand.getType() == Material.AIR || hand.getAmount() == 0) {
+            p.sendMessage(c(msg("sell-hand-empty")));
+            return false;
+        }
+        ShopItem si = findSellableItem(hand);
+        if (si == null) {
+            p.sendMessage(c(msg("not-for-sell")));
+            return false;
+        }
+        String currencyId = effectiveCurrency(si);
+        CurrencyProvider provider = providerFor(si);
+        if (provider == null) {
+            p.sendMessage(c(msg("currency-unavailable", "currency", currencyId)));
+            return false;
+        }
+        int amount = hand.getAmount();
+        double total = si.sell * amount;
+        ItemStack snapshot = hand.clone();
+        p.getInventory().setItemInMainHand(new ItemStack(Material.AIR));
+        if (!provider.deposit(p, currencyId, total)) {
+            p.getInventory().setItemInMainHand(snapshot);
+            p.sendMessage(c(msg("transaction-failed")));
+            return false;
+        }
+        p.sendActionBar(c("+" + provider.format(currencyId, total)));
+        return true;
+    }
+
+    public boolean sellNamed(Player p, String input, int amount) {
+        if (amount <= 0) {
+            p.sendMessage(c(msg("sell-amount-invalid")));
+            return false;
+        }
+        if (sellSessions.containsKey(p.getUniqueId())) {
+            p.sendMessage(c(msg("sell-gui-open")));
+            return false;
+        }
+        ShopItem si = findSellByName(input);
+        if (si == null) {
+            p.sendMessage(c(msg("sell-item-not-found")));
+            return false;
+        }
+        if (!si.canSell()) {
+            p.sendMessage(c(msg("not-for-sell")));
+            return false;
+        }
+        return sellSelected(p, si, amount);
+    }
+
+    public boolean sellSelected(Player p, ShopItem si, int amount) {
+        if (amount <= 0) return false;
+        if (!si.canSell()) {
+            p.sendMessage(c(msg("not-for-sell")));
+            return false;
+        }
+        String currencyId = effectiveCurrency(si);
+        CurrencyProvider provider = providerFor(si);
+        if (provider == null) {
+            p.sendMessage(c(msg("currency-unavailable", "currency", currencyId)));
+            return false;
+        }
+        int have = countSellableFull(p, si);
+        if (have < amount) {
+            p.sendMessage(c(msg("sell-insufficient", "amount", String.valueOf(amount),
+                    "available", String.valueOf(have), "item", pretty(si.material))));
+            return false;
+        }
+        double total = si.sell * amount;
+        ItemStack[] snapshot = snapshotFullInventory(p);
+        int removed = removeSellableFull(p, si, amount);
+        if (removed < amount) {
+            restoreFullInventory(p, snapshot);
+            p.sendMessage(c(msg("inventory-full")));
+            return false;
+        }
+        if (!provider.deposit(p, currencyId, total)) {
+            restoreFullInventory(p, snapshot);
+            p.sendMessage(c(msg("transaction-failed")));
+            return false;
+        }
+        p.sendActionBar(c("+" + provider.format(currencyId, total)));
+        return true;
+    }
+
+    private int countSellableFull(Player p, ShopItem si) {
+        int total = 0;
+        for (ItemStack s : p.getInventory().getContents()) {
+            if (matchesSellable(s, si)) total += s.getAmount();
+        }
+        return total;
+    }
+
+    private int removeSellableFull(Player p, ShopItem si, int amount) {
+        ItemStack[] contents = p.getInventory().getContents();
+        int left = amount;
+        for (int i = 0; i < contents.length && left > 0; i++) {
+            ItemStack s = contents[i];
+            if (matchesSellable(s, si)) {
+                int take = Math.min(left, s.getAmount());
+                if (s.getAmount() == take) contents[i] = null;
+                else s.setAmount(s.getAmount() - take);
+                left -= take;
+            }
+        }
+        p.getInventory().setContents(contents);
+        return amount - left;
+    }
+
+    private ItemStack[] snapshotFullInventory(Player p) {
+        ItemStack[] contents = p.getInventory().getContents();
+        ItemStack[] copy = new ItemStack[contents.length];
+        for (int i = 0; i < contents.length; i++) {
+            copy[i] = contents[i] == null ? null : contents[i].clone();
+        }
+        return copy;
+    }
+
+    private void restoreFullInventory(Player p, ItemStack[] snapshot) {
+        ItemStack[] copy = new ItemStack[snapshot.length];
+        for (int i = 0; i < snapshot.length; i++) {
+            copy[i] = snapshot[i] == null ? null : snapshot[i].clone();
+        }
+        p.getInventory().setContents(copy);
+    }
+
+    public void openSellGui(Player p) {
+        if (sellSessions.containsKey(p.getUniqueId())) {
+            p.sendMessage(c(msg("sell-gui-open")));
+            return;
+        }
+        SellHolder holder = new SellHolder();
+        Inventory gui = holder.create(SELL_ROWS, c("&8Sell"));
+        sellSessions.put(p.getUniqueId(), new SellSession(gui));
+        p.openInventory(gui);
+    }
+
+    public boolean processSellGui(Player p, SellSession s) {
+        if (s.processing) return false;
+        s.processing = true;
+
+        int needed = 0;
+        for (int i = 0; i < s.gui.getSize(); i++) {
+            ItemStack stack = s.gui.getItem(i);
+            if (stack != null && stack.getType() != Material.AIR && findSellableItem(stack) == null) needed++;
+        }
+        if (needed > countEmptyInventory(p)) {
+            s.processing = false;
+            p.sendMessage(c(msg("inventory-full")));
+            return false;
+        }
+
+        boolean all = true;
+        Map<String, Double> totals = new LinkedHashMap<>();
+        for (int i = 0; i < s.gui.getSize(); i++) {
+            ItemStack stack = s.gui.getItem(i);
+            if (stack == null || stack.getType() == Material.AIR) continue;
+            ShopItem si = findSellableItem(stack);
+            if (si != null) {
+                s.gui.setItem(i, null);
+                if (!sellStack(p, si, stack)) {
+                    s.gui.setItem(i, stack);
+                    all = false;
+                } else {
+                    totals.merge(effectiveCurrency(si), si.sell * stack.getAmount(), Double::sum);
+                }
+            } else {
+                int dest = firstEmptyInventory(p);
+                if (dest < 0) {
+                    all = false;
+                    continue;
+                }
+                ItemStack[] contents = p.getInventory().getContents();
+                contents[dest] = stack.clone();
+                p.getInventory().setContents(contents);
+                s.gui.setItem(i, null);
+            }
+        }
+
+        s.processing = false;
+        if (!totals.isEmpty()) sendSellActionBar(p, totals);
+        return all;
+    }
+
+    private boolean sellStack(Player p, ShopItem si, ItemStack stack) {
+        String currencyId = effectiveCurrency(si);
+        CurrencyProvider provider = providerFor(si);
+        if (provider == null) {
+            p.sendMessage(c(msg("currency-unavailable", "currency", currencyId)));
+            return false;
+        }
+        double total = si.sell * stack.getAmount();
+        if (!provider.deposit(p, currencyId, total)) {
+            p.sendMessage(c(msg("transaction-failed")));
+            return false;
+        }
+        return true;
+    }
+
+    private void sendSellActionBar(Player p, Map<String, Double> totals) {
+        if (totals.isEmpty()) return;
+        List<String> parts = new ArrayList<>();
+        for (Map.Entry<String, Double> entry : totals.entrySet()) {
+            CurrencyProvider provider = currencyService.resolve(entry.getKey());
+            String amount = provider != null ? provider.format(entry.getKey(), entry.getValue()) : String.valueOf(entry.getValue());
+            parts.add("+" + amount);
+        }
+        p.sendActionBar(c(String.join(" | ", parts)));
+    }
+
+    private int countEmptyInventory(Player p) {
+        int empty = 0;
+        for (ItemStack s : p.getInventory().getContents()) {
+            if (s == null || s.getType() == Material.AIR) empty++;
+        }
+        return empty;
+    }
+
+    public boolean returnAllGuiItems(Player p, SellSession s) {
+        int needed = 0;
+        for (int i = 0; i < s.gui.getSize(); i++) {
+            ItemStack stack = s.gui.getItem(i);
+            if (stack != null && stack.getType() != Material.AIR) needed++;
+        }
+        if (needed > countEmptyInventory(p)) return false;
+        for (int i = 0; i < s.gui.getSize(); i++) {
+            ItemStack stack = s.gui.getItem(i);
+            if (stack == null || stack.getType() == Material.AIR) continue;
+            int dest = firstEmptyInventory(p);
+            if (dest < 0) return false;
+            ItemStack[] contents = p.getInventory().getContents();
+            contents[dest] = stack.clone();
+            p.getInventory().setContents(contents);
+            s.gui.setItem(i, null);
+        }
+        return true;
+    }
+
+    private int firstEmptyInventory(Player p) {
+        ItemStack[] contents = p.getInventory().getContents();
+        for (int i = 0; i < contents.length; i++) {
+            if (contents[i] == null || contents[i].getType() == Material.AIR) return i;
+        }
+        return -1;
+    }
+
+    public SellSession getSession(Player p) {
+        return sellSessions.get(p.getUniqueId());
+    }
+
+    public void removeSession(Player p) {
+        sellSessions.remove(p.getUniqueId());
+    }
+
+    public static class SellSession {
+        public final Inventory gui;
+        public boolean processing;
+
+        public SellSession(Inventory gui) {
+            this.gui = gui;
+        }
     }
 }
