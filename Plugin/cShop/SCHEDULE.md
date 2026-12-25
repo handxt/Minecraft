@@ -186,7 +186,7 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 **Tujuan:** mengizinkan admin menyesuaikan lore per item dan tombol navigasi halaman di file `Shops/category/*.yml`, tanpa mengubah format harga/slot.
 
 **Struktur yang didukung:**
-- Setiap item bisa punya `lore` (list string, atau satu string). Jika diisi, lore menggantikan lore generated (harga beli/jual dan hint); jika kosong, lore generated dipakai.
+- Setiap item bisa punya `lore` (list string, atau satu string). Lore custom ditampilkan, lalu baris harga beli dan harga jual selalu ditambahkan di bawahnya. Jika `lore` kosong, lore generated dipakai.
 - `pages` adalah map halaman, misalnya `page1`, `page2`. Setiap halaman punya `title`, `rows`, dan `items`. Kalau `pages` tidak ada, `items` root menjadi satu halaman. Kalau `pages` ada, `items` root diabaikan.
 - `button.previous_button`, `button.back_button`, dan `button.next_button` masing-masing memakai `slot`, `display_name`, `lore`, dan `item`.
 - `previous_button`/`next_button` hanya dipasang jika kategori punya lebih dari satu halaman. `back_button` kembali ke menu utama; kalau tidak dikonfigurasi, tombol back lama dari `back-button` di `config.yml` dipakai.
@@ -198,7 +198,7 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 - Tombol previous/next tidak muncul untuk kategori satu halaman.
 - Perlu uji runtime dengan YAML `pages`/`button` dan skenario navigasi.
 
-**Kriteria selesai Fase 1.2:** item dengan `lore` menampilkan lore custom; halaman berpindah benar dengan previous/next; back ke menu utama; tombol tidak muncul/berfungsi pada kategori satu halaman sesuai konfigurasi; harga/slot tetap valid; build dan test hijau. Uji runtime masih perlu.
+**Kriteria selesai Fase 1.2:** item dengan `lore` menampilkan lore custom lalu harga beli/jual di bawahnya; halaman berpindah benar dengan previous/next; back ke menu utama; tombol tidak muncul/berfungsi pada kategori satu halaman sesuai konfigurasi; harga/slot tetap valid; build dan test hijau. Uji runtime masih perlu.
 
 ---
 

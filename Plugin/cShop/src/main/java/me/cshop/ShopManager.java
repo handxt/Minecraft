@@ -271,14 +271,17 @@ public class ShopManager {
             List<Component> lore = new ArrayList<>();
             if (!si.lore.isEmpty()) {
                 for (String l : si.lore) lore.add(c(l));
+                lore.add(c(""));
             } else {
                 lore.add(c(""));
-                lore.add(c(si.canBuy()
-                        ? plugin.getConfig().getString("lore.buy", "").replace("{price}", priceFor(si, si.buy))
-                        : plugin.getConfig().getString("lore.cannot-buy", "")));
-                lore.add(c(si.canSell()
-                        ? plugin.getConfig().getString("lore.sell", "").replace("{price}", priceFor(si, si.sell))
-                        : plugin.getConfig().getString("lore.cannot-sell", "")));
+            }
+            lore.add(c(si.canBuy()
+                    ? plugin.getConfig().getString("lore.buy", "").replace("{price}", priceFor(si, si.buy))
+                    : plugin.getConfig().getString("lore.cannot-buy", "")));
+            lore.add(c(si.canSell()
+                    ? plugin.getConfig().getString("lore.sell", "").replace("{price}", priceFor(si, si.sell))
+                    : plugin.getConfig().getString("lore.cannot-sell", "")));
+            if (si.lore.isEmpty()) {
                 lore.add(c(""));
                 if (si.canBuy()) lore.add(c(plugin.getConfig().getString("lore.hint-buy", "")));
                 if (si.canSell()) lore.add(c(plugin.getConfig().getString("lore.hint-sell", "")));

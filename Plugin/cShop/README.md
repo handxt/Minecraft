@@ -197,7 +197,7 @@ Field item:
 | `sell` | Ya | Harga jual per 1 item; `0` = gratis, `-1` = nonaktif; nilai di bawah `-1` diabaikan dengan warning |
 | `currency` | Tidak | Currency untuk item; jika kosong, pakai `currency` kategori, lalu `default-currency` |
 | `name` | Tidak | Nama tampilan item; jika kosong, nama material dipakai |
-| `lore` | Tidak | Lore custom item, sebagai list string. Jika diisi, menggantikan lore generated (harga/hint); jika kosong, lore generated dipakai |
+| `lore` | Tidak | Lore custom item, sebagai list string. Lore ini ditampilkan, lalu baris harga beli dan harga jual selalu ditambahkan di bawahnya. Jika kosong, lore generated dipakai. |
 
 Aturan lain:
 
@@ -205,7 +205,7 @@ Aturan lain:
 - Slot duplikat dalam halaman yang sama akan dilewati dengan warning di console.
 - Harga per 1 item; beli 64 akan memakai 64 x harga, dan jual 64 akan memberi 64 x harga.
 - `currency` di level kategori berlaku untuk semua item tanpa override. Item dapat mengoverride dengan `currency`.
-- `lore` level kategori dipakai untuk ikon kategori, bukan item. Item dapat punya `lore` sendiri.
+- `lore` level kategori dipakai untuk ikon kategori, bukan item. Item dapat punya `lore` sendiri. Lore item custom tetap ditampilkan, lalu baris harga beli/jual selalu ditambahkan di bawahnya; hint quick action hanya muncul untuk lore generated.
 - Kategori tanpa `currency` memakai `default-currency`.
 - `pages` bersifat map; key `page1`, `page2`, dst. hanya ID halaman, bukan slot. Urutan halaman mengikut susunan key tersebut.
 - `button.previous_button`, `button.back_button`, dan `button.next_button` masing-masing memakai `slot`, `display_name`, `lore`, dan `item`.
@@ -328,4 +328,4 @@ Changelog singkat:
 | 2026-12-25 | 1.0.0 | Fitur sell: `/sellhand`, `/sell [item] [jumlah]`, GUI jual drag/auto-sell-on-close, restore slot non-jual, normalisasi harga duplikat ke kategori pertama, dan non-jual tanpa penggabungan. |
 | 2026-12-25 | 1.0.0 | Penyesuaian `/sell`: chest 6 baris normal tanpa tombol/aturan klik; non-jual dikembalikan ke inventory; notifikasi keberhasilan jual memakai Action Bar `+<nominal>`, termasuk agregasi per currency di chest. |
 | 2026-12-26 | 1.1.0 | Fase 1.1: `/sell hand`, `/sell handall`, `/sell all` batch dengan validasi, rollback/refund deposit, Action Bar per currency, tab completion, dan fallback drop non-jual saat inventory penuh. |
-| 2026-12-26 | 1.2.0 | Fase 1.2: lore custom per item, halaman `pages`, tombol `previous_button`/`back_button`/`next_button` dengan slot/display_name/lore/item, dan `/sell all` tanpa armor. |
+| 2026-12-26 | 1.2.0 | Fase 1.2: lore custom per item dengan harga beli/jual tetap ditampilkan di bawah lore, halaman `pages`, tombol `previous_button`/`back_button`/`next_button` dengan slot/display_name/lore/item, dan `/sell all` tanpa armor. |
