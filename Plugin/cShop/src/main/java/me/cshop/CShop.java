@@ -144,7 +144,11 @@ public class CShop extends JavaPlugin {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         String command = cmd.getName().toLowerCase();
-        if (args.length == 1 && sender.hasPermission("cshop.admin")) return List.of("reload");
+        if (args.length == 1 && sender.hasPermission("cshop.admin")
+                && (command.equals("shop") || command.equals("cshop")
+                    || (alias != null && (alias.equals("shop") || alias.equals("cshop"))))) {
+            return List.of("reload");
+        }
         if (!(sender instanceof Player p) || !p.hasPermission("cshop.use")) return List.of();
         if (command.equals("sellhand")) return List.of();
         if (command.equals("sell")) {

@@ -293,15 +293,15 @@ public class ShopManager {
             inv.setItem(e.getKey(), it);
         }
 
-        if (cat.backButton != null) {
-            placeButton(inv, cat.backButton);
-        } else {
-            inv.setItem(backSlot(cat, page), defaultBackButton(cat));
+        if (page == 0) {
+            if (cat.backButton != null) {
+                placeButton(inv, cat.backButton);
+            } else {
+                inv.setItem(backSlot(cat, page), defaultBackButton(cat));
+            }
         }
-        if (cat.pages.size() > 1) {
-            if (cat.previousButton != null) placeButton(inv, cat.previousButton);
-            if (cat.nextButton != null) placeButton(inv, cat.nextButton);
-        }
+        if (page > 0 && cat.previousButton != null) placeButton(inv, cat.previousButton);
+        if (page < cat.pages.size() - 1 && cat.nextButton != null) placeButton(inv, cat.nextButton);
         p.openInventory(inv);
     }
 
@@ -347,12 +347,10 @@ public class ShopManager {
     }
 
     public String categoryButtonAction(Category cat, int page, int slot) {
-        if (cat.backButton != null && cat.backButton.slot == slot) return "back";
-        if (cat.pages.size() > 1) {
-            if (cat.previousButton != null && cat.previousButton.slot == slot) return "previous";
-            if (cat.nextButton != null && cat.nextButton.slot == slot) return "next";
-        }
-        if (slot == backSlot(cat, page)) return "back";
+        if (page == 0 && cat.backButton != null && cat.backButton.slot == slot) return "back";
+        if (page > 0 && cat.previousButton != null && cat.previousButton.slot == slot) return "previous";
+        if (page < cat.pages.size() - 1 && cat.nextButton != null && cat.nextButton.slot == slot) return "next";
+        if (page == 0 && slot == backSlot(cat, page)) return "back";
         return null;
     }
 

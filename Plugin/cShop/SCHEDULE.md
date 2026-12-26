@@ -2,7 +2,7 @@
 
 **Lokasi:** `Plugin/cShop/SCHEDULE.md`
 **Acuan:** dokumentasi ShopGUI+ di `docs.brcdev.net` dan kode cShop yang ada.
-**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan. Fase 1.2 — lore item dan halaman/tombol kategori — sudah diimplementasikan. Fase 1.3 — perbaikan non-jual slot, nonaktifkan klik cepat kategori, build bernama versi/tanggal/jam, dan default food — sudah diimplementasikan; verifikasi runtime masih pending.
+**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan. Fase 1.2 — lore item dan halaman/tombol kategori — sudah diimplementasikan. Fase 1.3 — perbaikan non-jual slot, nonaktifkan klik cepat kategori, build bernama versi/tanggal/jam, dan default food — sudah diimplementasikan. Fase 1.4 — tombol navigasi per halaman dan `/sell` tab completion — sudah diimplementasikan; verifikasi runtime masih pending.
 
 ## Keputusan pending
 
@@ -220,6 +220,28 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 - Tombol previous/back di config default sebelumnya sama-sama slot 18; default yang disediakan memakai back slot 19 agar keduanya tampil.
 
 **Kriteria selesai Fase 1.3:** non-jual tidak masuk armor/offhand; klik item kategori tidak membeli/menjual; build menghasilkan jar bernama versi/des/tanggal/jam/menit dan `cShop.jar` tidak ada; default food dimuat tanpa warning slot duplikat; build/test hijau. Uji runtime masih perlu.
+
+---
+
+### Fase 1.4 — Tombol navigasi per halaman dan tab completion `/sell` (diimplementasikan)
+
+**Tujuan:** menghindari tombol yang tidak berfungsi di halaman ujung dan membuat `/sell` punya suggestion yang benar.
+
+**Isi:**
+- `previous_button` hanya dipasang di halaman index > 0.
+- `back_button` hanya dipasang di halaman index 0. Kalau tidak dikonfigurasi, back default dari `back-button` juga hanya di halaman 1.
+- `next_button` hanya dipasang jika bukan halaman terakhir.
+- Karena tombol syarat, `previous_button` dan `back_button` boleh memakai slot sama; keduanya tidak tampil di halaman yang sama.
+- `categoryButtonAction` juga memvalidasi kondisi halaman, jadi slot tombol yang tidak tampil tidak menjalankan aksi.
+- Tab completion: `reload` hanya untuk `/shop` atau `/cshop` dan admin. `/sell` sekarang menampilkan `hand`, `handall`, `all`, dan item jual; `/sell` tidak menampilkan `reload`.
+- Versi diubah ke `1.2.41`.
+
+**Batasan:**
+- Jika kategori hanya satu halaman, previous/next tidak ada dan back tetap ada.
+- Jika tombol dikonfigurasi di luar halaman/slot, tombol tetap tidak muncul sesuai kondisi halaman.
+- `/sell` suggestion item memakai nama material, bukan nama tampilan; untuk nama bertanda spasi, gunakan material atau tab completion material.
+
+**Kriteria selesai Fase 1.4:** halaman 1 hanya back + next (bila next ada); halaman 2 hanya previous (bila terakhir); halaman terakhir hanya previous (bila ada); `/sell` + Tab menampilkan subperintah/item dan bukan reload; build/test hijau. Uji runtime masih perlu.
 
 ---
 

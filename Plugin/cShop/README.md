@@ -10,7 +10,7 @@ Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kateg
 
 - Menu utama dan banyak kategori, dengan ikon, nama, lore, ukuran GUI, dan slot GUI kategori yang dikonfigurasi.
 - Default kategori `food.yml` tersedia di plugin, dengan dua halaman dan tombol navigasi.
-- Kategori bisa punya beberapa halaman dengan tombol previous/back/next; item mendukung lore custom.
+- Kategori bisa punya beberapa halaman; `previous` hanya halaman 2+, `back` hanya halaman 1, dan `next` tidak di halaman terakhir. Item mendukung lore custom.
 - Beli/jual item berdasarkan material dan slot, dengan harga per 1 item.
 - Quick action klik kiri/kanan di menu kategori ditunda dulu; nanti dialihkan ke GUI pembelian sesuai jumlah. Beli/jual tetap lewat command dan chest `/sell`.
 - `/sellhand` menjual seluruh stack item di main hand.
@@ -72,7 +72,7 @@ Backup `plugins/cShop/` sebelum menghapus/mengganti konfigurasi, terutama jika i
 | `/shop reload` | Muat ulang `config.yml` dan file `Shops/` | `cshop.admin` (default: op) |
 
 - Command untuk console hanya menampilkan pesan "command ini hanya untuk player"; buka GUI dari player.
-- Tab completion menampilkan `reload` hanya untuk admin.
+- Tab completion: `/shop` atau `/cshop` untuk admin menampilkan `reload`; `/sell` menampilkan `hand`, `handall`, `all`, dan item jual. `/sell` tidak menampilkan `reload`; `/sellhand` tidak punya suggestion.
 - `/shop reload` membaca ulang `config.yml` dan file `Shops/`, tetapi tidak membangun ulang provider currency. Jika Anda mengubah `default-currency` atau `vault-currency-id`, restart server. `click-cooldown-ms` juga dibaca saat plugin aktif, sehingga ubah dan restart untuk mengambil efeknya.
 - Perubahan permission biasanya perlu reload/restart server sesuai kebijakan server.
 
@@ -211,9 +211,10 @@ Aturan lain:
 - Kategori tanpa `currency` memakai `default-currency`.
 - `pages` bersifat map; key `page1`, `page2`, dst. hanya ID halaman, bukan slot. Urutan halaman mengikut susunan key tersebut.
 - `button.previous_button`, `button.back_button`, dan `button.next_button` masing-masing memakai `slot`, `display_name`, `lore`, dan `item`.
-  - `previous_button` ke halaman sebelumnya; hanya dipasang jika kategori punya lebih dari satu halaman.
-  - `next_button` ke halaman berikutnya; hanya dipasang jika kategori punya lebih dari satu halaman.
-  - `back_button` kembali ke menu utama (`/shop`). Kalau tidak dikonfigurasi, tombol back lama dari `back-button` di `config.yml` tetap dipakai.
+  - `previous_button` hanya dipasang di halaman 2 dan seterusnya (bukan halaman 1).
+  - `next_button` hanya dipasang kecuali di halaman terakhir.
+  - `back_button` hanya dipasang di halaman 1; kalau tidak dikonfigurasi, tombol back lama dari `back-button` di `config.yml` tetap dipakai di halaman 1. Di halaman berikutnya tidak ada tombol back.
+  - Karena tombol tampil sesuai halaman, `previous_button` dan `back_button` boleh memakai slot yang sama; keduanya tidak muncul di halaman yang sama.
   - Slot tombol menimpa item di slot yang sama jika ada tumpang tindih.
 
 ### Setup currency
@@ -233,7 +234,7 @@ Aturan lain:
 3. Di menu kategori:
    - Klik kiri/kanan pada item: ditunda dulu, tidak membeli/menjual; nanti dialihkan ke GUI pembelian sesuai jumlah.
    - Klik tombol kembali: kembali ke menu utama.
-   - Kalau kategori punya beberapa halaman, tombol previous/next pindah halaman; back tetap ke menu utama.
+   - Tombol previous hanya muncul di halaman 2+, back hanya di halaman 1, dan next tidak muncul di halaman terakhir. Klik tombol yang ada untuk pindah halaman/kembali.
 4. Cooldown 250 ms mencegah click spam; drag di GUI kategori dibatalkan.
 5. Pesan error menunjukkan uang kurang, inventory penuh, item tidak cukup, currency tidak tersedia, atau transaksi gagal.
 
@@ -268,7 +269,7 @@ Requirements build: JDK 25 dan Maven Wrapper 3.9.16. Jika default Java di shell 
 ./mvnw clean package
 ```
 
-Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.40-des260824.jar` (Desember 26, 08:24). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
+Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.41-des260838.jar` (Desember 26, 08:38). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
 
 ```bash
 TZ=Asia/Jakarta ./mvnw clean package
@@ -335,3 +336,4 @@ Changelog singkat:
 | 2026-12-26 | 1.1.0 | Fase 1.1: `/sell hand`, `/sell handall`, `/sell all` batch dengan validasi, rollback/refund deposit, Action Bar per currency, tab completion, dan fallback drop non-jual saat inventory penuh. |
 | 2026-12-26 | 1.2.0 | Fase 1.2: lore custom per item dengan harga beli/jual tetap ditampilkan di bawah lore, halaman `pages`, tombol `previous_button`/`back_button`/`next_button` dengan slot/display_name/lore/item, dan `/sell all` tanpa armor. |
 | 2026-12-26 | 1.2.40 | Perbaikan: non-jual di chest jual hanya menempatkan ke slot hotbar/inventory 0–35 (bukan armor/offhand); klik kiri/kanan pada item kategori ditunda; build menghasilkan `cShop-<version>-des<ddHHMM>.jar`; default kategori `food.yml` ditambahkan. |
+| 2026-12-26 | 1.2.41 | Tombol navigasi bersifat per halaman: previous hanya halaman 2+, back hanya halaman 1, next tidak di halaman terakhir; `/sell` tab completion tidak lagi menampilkan `reload` dan menampilkan hand/handall/all/item. |
