@@ -159,10 +159,7 @@ public class CShop extends JavaPlugin {
                 for (String sub : List.of("hand", "handall", "all")) {
                     if (sub.startsWith(prefix)) options.add(sub);
                 }
-                manager.sellableSuggestions().stream()
-                        .filter(s -> s.toLowerCase().startsWith(prefix))
-                        .forEach(options::add);
-                return options.stream().distinct().limit(50).toList();
+                return options;
             }
             if (args.length == 2) {
                 String first = args[0].toLowerCase();

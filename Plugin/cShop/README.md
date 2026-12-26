@@ -72,7 +72,7 @@ Backup `plugins/cShop/` sebelum menghapus/mengganti konfigurasi, terutama jika i
 | `/shop reload` | Muat ulang `config.yml` dan file `Shops/` | `cshop.admin` (default: op) |
 
 - Command untuk console hanya menampilkan pesan "command ini hanya untuk player"; buka GUI dari player.
-- Tab completion: `/shop` atau `/cshop` untuk admin menampilkan `reload`; `/sell` menampilkan `hand`, `handall`, `all`, dan item jual. `/sell` tidak menampilkan `reload`; `/sellhand` tidak punya suggestion.
+- Tab completion: `/shop` atau `/cshop` untuk admin menampilkan `reload`; `/sell` hanya menampilkan `hand`, `handall`, dan `all`. `/sell` tidak menampilkan item atau `reload`; `/sellhand` tidak punya suggestion.
 - `/shop reload` membaca ulang `config.yml` dan file `Shops/`, tetapi tidak membangun ulang provider currency. Jika Anda mengubah `default-currency` atau `vault-currency-id`, restart server. `click-cooldown-ms` juga dibaca saat plugin aktif, sehingga ubah dan restart untuk mengambil efeknya.
 - Perubahan permission biasanya perlu reload/restart server sesuai kebijakan server.
 
@@ -269,7 +269,7 @@ Requirements build: JDK 25 dan Maven Wrapper 3.9.16. Jika default Java di shell 
 ./mvnw clean package
 ```
 
-Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.42-des260916.jar` (Desember 26, 09:16). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
+Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.43-des260925.jar` (Desember 26, 09:25). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
 
 ```bash
 TZ=Asia/Jakarta ./mvnw clean package
@@ -338,3 +338,4 @@ Changelog singkat:
 | 2026-12-26 | 1.2.40 | Perbaikan: non-jual di chest jual hanya menempatkan ke slot hotbar/inventory 0–35 (bukan armor/offhand); klik kiri/kanan pada item kategori ditunda; build menghasilkan `cShop-<version>-des<ddHHMM>.jar`; default kategori `food.yml` ditambahkan. |
 | 2026-12-26 | 1.2.41 | Tombol navigasi bersifat per halaman: previous hanya halaman 2+, back hanya halaman 1, next tidak di halaman terakhir; `/sell` tab completion tidak lagi menampilkan `reload` dan menampilkan hand/handall/all/item. |
 | 2026-12-26 | 1.2.42 | `food.yml` ikut disalin saat first run seperti `Example_block.yml`; `/sell` suggestion menaruh `hand`/`handall`/`all` di depan item dan menambah batas suggestion. |
+| 2026-12-26 | 1.2.43 | `/sell` tab completion hanya menampilkan `hand`/`handall`/`all`; item jual dihapus dari suggestion. |
