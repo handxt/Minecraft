@@ -2,7 +2,7 @@
 
 **Lokasi:** `Plugin/cShop/SCHEDULE.md`
 **Acuan:** dokumentasi ShopGUI+ di `docs.brcdev.net` dan kode cShop yang ada.
-**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan. Fase 1.2 — lore item dan halaman/tombol kategori — sudah diimplementasikan. Fase 1.3 — perbaikan non-jual slot, nonaktifkan klik cepat kategori, build bernama versi/tanggal/jam, dan default food — sudah diimplementasikan. Fase 1.4 — tombol navigasi per halaman dan `/sell` tab completion — sudah diimplementasikan; verifikasi runtime masih pending.
+**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan. Fase 1.2 — lore item dan halaman/tombol kategori — sudah diimplementasikan. Fase 1.3 — perbaikan non-jual slot, nonaktifkan klik cepat kategori, build bernama versi/tanggal/jam, dan default food — sudah diimplementasikan. Fase 1.4 — tombol navigasi per halaman dan `/sell` tab completion — sudah diimplementasikan. Fase 1.5 — first-run `food.yml` dan ordering suggestion `/sell` — sudah diimplementasikan; verifikasi runtime masih pending.
 
 ## Keputusan pending
 
@@ -242,6 +242,25 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 - `/sell` suggestion item memakai nama material, bukan nama tampilan; untuk nama bertanda spasi, gunakan material atau tab completion material.
 
 **Kriteria selesai Fase 1.4:** halaman 1 hanya back + next (bila next ada); halaman 2 hanya previous (bila terakhir); halaman terakhir hanya previous (bila ada); `/sell` + Tab menampilkan subperintah/item dan bukan reload; build/test hijau. Uji runtime masih perlu.
+
+---
+
+### Fase 1.5 — First-run food.yml dan ordering suggestion /sell (diimplementasikan)
+
+**Tujuan:** `food.yml` tersedia otomatis saat first run seperti `Example_block.yml`, dan `/sell` suggestion menempatkan subperintah di depan item.
+
+**Isi:**
+- `CShop.onEnable` kini memanggil `saveIfMissing("Shops/category/food.yml")`.
+- `Shops/config.yml` default sudah memuat entri `food` di slot GUI 28.
+- Tab completion `/sell` menambahkan `hand`, `handall`, `all` lebih dulu, lalu item jual; batas suggestion dinaikkan dari 20 ke 50.
+- `reload` tetap hanya untuk `/shop`/`/cshop` admin.
+
+**Batasan:**
+- First run berarti `plugins/cShop/Shops/config.yml` dan folder belum ada. Kalau `Shops/config.yml` sudah ada tanpa entri `food`, plugin tidak menambahkan entri otomatis; perlu tambahkan `food` manual atau hapus config untuk test first run.
+- Suggestion `/sell` memakai nama material, bukan nama tampilan. Untuk nama bertanda spasi, gunakan material.
+- Batas 50 suggestion; kalau lebih dari 50 item jual, sebagian item mungkin terpotong meski subperintah tetap di depan.
+
+**Kriteria selesai Fase 1.5:** install fresh menghasilkan `Shops/category/food.yml` dan entri `food`; `/sell` + Tab menampilkan subperintah lalu item; `/sell` tidak menampilkan `reload`; build/test hijau. Uji runtime masih perlu.
 
 ---
 

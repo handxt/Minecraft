@@ -24,6 +24,7 @@ public class CShop extends JavaPlugin {
         saveDefaultConfig();
         saveIfMissing("Shops/config.yml");
         saveIfMissing("Shops/category/Example_block.yml");
+        saveIfMissing("Shops/category/food.yml");
 
         if (!setupEconomy()) {
             getLogger().severe("Vault / plugin economy tidak ditemukan! cShop dimatikan.");
@@ -161,7 +162,7 @@ public class CShop extends JavaPlugin {
                 manager.sellableSuggestions().stream()
                         .filter(s -> s.toLowerCase().startsWith(prefix))
                         .forEach(options::add);
-                return options.stream().distinct().limit(20).toList();
+                return options.stream().distinct().limit(50).toList();
             }
             if (args.length == 2) {
                 String first = args[0].toLowerCase();

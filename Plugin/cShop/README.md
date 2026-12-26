@@ -269,7 +269,7 @@ Requirements build: JDK 25 dan Maven Wrapper 3.9.16. Jika default Java di shell 
 ./mvnw clean package
 ```
 
-Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.41-des260845.jar` (Desember 26, 08:45). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
+Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.42-des260916.jar` (Desember 26, 09:16). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
 
 ```bash
 TZ=Asia/Jakarta ./mvnw clean package
@@ -337,3 +337,4 @@ Changelog singkat:
 | 2026-12-26 | 1.2.0 | Fase 1.2: lore custom per item dengan harga beli/jual tetap ditampilkan di bawah lore, halaman `pages`, tombol `previous_button`/`back_button`/`next_button` dengan slot/display_name/lore/item, dan `/sell all` tanpa armor. |
 | 2026-12-26 | 1.2.40 | Perbaikan: non-jual di chest jual hanya menempatkan ke slot hotbar/inventory 0–35 (bukan armor/offhand); klik kiri/kanan pada item kategori ditunda; build menghasilkan `cShop-<version>-des<ddHHMM>.jar`; default kategori `food.yml` ditambahkan. |
 | 2026-12-26 | 1.2.41 | Tombol navigasi bersifat per halaman: previous hanya halaman 2+, back hanya halaman 1, next tidak di halaman terakhir; `/sell` tab completion tidak lagi menampilkan `reload` dan menampilkan hand/handall/all/item. |
+| 2026-12-26 | 1.2.42 | `food.yml` ikut disalin saat first run seperti `Example_block.yml`; `/sell` suggestion menaruh `hand`/`handall`/`all` di depan item dan menambah batas suggestion. |
