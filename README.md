@@ -34,6 +34,7 @@ One address for the whole Minecraft collection; nothing enters uncatalogued.
 | 001 | `Plugin/HxBlockerCMD` | [**HxBlockerCMD**](Plugin/HxBlockerCMD/README.md) | Paper plugin — command blocker, tab-completion hiding, vanilla-style errors, optional LuckPerms (Maven) | On the shelf |
 | 002 | `Plugin/SurgeUp` | [**SurgeUp**](Plugin/SurgeUp/README.md) | Android application — Kotlin / Gradle, game assets & WebView UI | On the shelf |
 | 003 | `Plugin/Twice` | [**Twice**](Plugin/Twice/README.md) | Paper server fork — `paper-api` / `paper-server`, test plugin & launcher (Gradle) | On the shelf |
+| 004 | `Plugin/cShop` | [**cShop**](Plugin/cShop/README.md) | Paper plugin — kategori GUI, beli/jual/sell multi-currency Vault/ExcellentEconomy, transaksi aman | On the shelf |
 
 *Former standalone repositories `HxBlockerCMD`, `SurgeUp`, and `Twice` were
 shelved here whole and are archived with a pointer to their call marks.*

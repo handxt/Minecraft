@@ -8,6 +8,21 @@ bin/
 *.log
 local.properties
 
+# Maven build state / wrapper cache
+.mvn/timing-data.json
+.mvn/wrapper/maven-wrapper-data/
+
+# Node / frontend / test output
+node_modules/
+dist/
+coverage/
+.kotlin/
+
+# Environment files (keep .env.example)
+.env
+.env.*
+!.env.example
+
 # IDE / OS
 .idea/
 *.iml

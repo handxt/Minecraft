@@ -11,7 +11,12 @@ lore:
 title: '&8Shop &7» &aBlocks'
 rows: 6
 
+# Currency untuk semua item di kategori ini. Kosongkan/lewatkan untuk memakai
+# currency default (config.yml: default-currency). Contoh: 'coins'.
+# currency: 'coins'
+
 # buy / sell = harga per 1 item. Isi -1 untuk menonaktifkan.
+# Per item bisa override dengan key 'currency' (contoh: currency: 'coins').
 items:
   stone:
     material: STONE

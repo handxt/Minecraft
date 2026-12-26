@@ -1,8 +1,13 @@
 # cShop - config utama
 prefix: '&8[&6cShop&8] '
 
-# Format uang di lore/pesan
-currency-symbol: '$'
+# Format currency disediakan provider Vault/ExcellentEconomy.
+# default-currency dan vault-currency-id menentukan currency yang dipakai.
+default-currency: 'money'
+vault-currency-id: 'money'
+
+# Jeda antar klik di GUI (ms) untuk mencegah click spam.
+click-cooldown-ms: 250
 
 # Tombol kembali di menu kategori
 back-button:
@@ -22,17 +27,30 @@ lore:
   sell: '&cJual: &f{price}'
   cannot-buy: '&7Tidak bisa dibeli'
   cannot-sell: '&7Tidak bisa dijual'
-  hint-buy: '&eKlik kiri &7= beli 1 &8| &eShift+kiri &7= beli 64'
-  hint-sell: '&eKlik kanan &7= jual 1 &8| &eShift+kanan &7= jual 64'
+  hint-buy: ''
+  hint-sell: ''
 
 messages:
   no-permission: '&cKamu tidak punya izin.'
   only-player: '&cCommand ini hanya untuk player.'
   reloaded: '&aConfig cShop di-reload. Kategori dimuat: &f{count}'
   bought: '&aBerhasil membeli &f{amount}x {item} &asenilai &f{price}&a.'
-  sold: '&aBerhasil menjual &f{amount}x {item} &asenilai &f{price}&a.'
+  bought-dropped: '&aBeli &f{amount}x {item} &asenilai &f{price}&a; &e{dropped}x {item} &cdrop karena inventory penuh.'
+  purchase-gui-open: '&cGUI pembelian masih terbuka.'
   not-enough-money: '&cUang kamu kurang. Butuh &f{price}&c.'
   inventory-full: '&cInventory kamu penuh.'
   not-enough-items: '&cKamu tidak punya &f{item}&c.'
   not-for-sale: '&cItem ini tidak bisa dibeli.'
   not-for-sell: '&cItem ini tidak bisa dijual.'
+  currency-unavailable: '&cCurrency tidak tersedia: &f{currency}'
+  transaction-failed: '&cTransaksi gagal. Silakan coba lagi.'
+  sell-usage: '&cPenggunaan: &f/sellhand &8| &f/sell [item] [jumlah] &8| &f/sell hand &8| &f/sell handall &8| &f/sell all'
+  sell-hand-empty: '&cKamu tidak memegang item.'
+  sell-item-not-found: '&cItem tidak ditemukan atau tidak bisa dijual.'
+  sell-insufficient: '&cKamu hanya punya &f{available}x {item}&c. Kamu meminta &f{amount}x.'
+  sell-amount-invalid: '&cJumlah harus lebih dari 0.'
+  sell-nothing: '&cTidak ada item jual di scope itu.'
+  sell-refund-failed: '&cTransaksi gagal dan pengembalian dana sebagian gagal. Hubungi admin.'
+  page-nav-unavailable: '&cHalaman itu tidak tersedia.'
+  sell-gui-open: '&cGUI jual masih terbuka.'
+  sell-gui-partial: '&cGUI jual tidak dapat diproses sepenuhnya. GUI ditampilkan lagi.'
