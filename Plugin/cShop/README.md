@@ -269,7 +269,7 @@ Requirements build: JDK 25 dan Maven Wrapper 3.9.16. Jika default Java di shell 
 ./mvnw clean package
 ```
 
-Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.41-des260838.jar` (Desember 26, 08:38). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
+Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.41-des260845.jar` (Desember 26, 08:45). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
 
 ```bash
 TZ=Asia/Jakarta ./mvnw clean package
