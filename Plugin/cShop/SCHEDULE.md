@@ -34,7 +34,7 @@ cShop tidak perlu meniru 100% fitur ShopGUI+ di tahap awal. Prioritas adalah fit
 - Temuan teknis yang perlu diperbaiki sejak awal:
   - Return value `withdrawPlayer` dan `depositPlayer` belum dicek. Ini berisiko memberi item tanpa uang atau menghilangkan uang tanpa item bila gagal. (Sudah ditangani di Fase 0 ini dengan memeriksa `transactionSuccess()` dan rollback/restoration.)
   - Penjualan membandingkan item dengan item kosong material yang sama. Karena `isSimilar` di Paper 26.3 mengikuti `equals`, komponen seperti nama/lore/enchantment bisa membuat item tidak terdeteksi dan tidak terjual. Validasi identitas item eksplisit masih tersisa.
-  - Tidak ada click cooldown, `maxStackSize`, `unstack`/`stacked`, atau penutupan GUI setelah transaksi. (Cooldown dan drag sudah ditambahkan; sisanya tersisa.)
+  - Click cooldown dan drag sudah ada; `maxStackSize` untuk quick action sell, `unstack`/`stacked`, dan penutupan GUI setelah transaksi masih tersisa.
   - Belum ada versi config, migrasi, atau test otomatis. (Test otomatis mulai ditambahkan; versi config/migrasi masih belum.)
 
 ### Multi-currency ExcellentEconomy
