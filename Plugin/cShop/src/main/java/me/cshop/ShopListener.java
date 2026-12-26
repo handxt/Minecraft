@@ -2,6 +2,7 @@ package me.cshop;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -28,12 +29,23 @@ public class ShopListener implements Listener {
 
     @EventHandler
     public void onDrag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder() instanceof ShopHolder) e.setCancelled(true);
+        if (e.getView().getTopInventory().getHolder() instanceof ShopHolder
+                || e.getView().getTopInventory().getHolder() instanceof PurchaseHolder) {
+            e.setCancelled(true);
+        }
     }
 
     @EventHandler
     public void onClick(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder() instanceof ShopHolder holder)) return;
+        InventoryHolder rawHolder = e.getView().getTopInventory().getHolder();
+        if (rawHolder instanceof PurchaseHolder purchaseHolder) {
+            e.setCancelled(true);
+            if (!(e.getWhoClicked() instanceof Player p)) return;
+            if (e.getClickedInventory() == null || !e.getClickedInventory().equals(p.getOpenInventory().getTopInventory())) return;
+            manager.handlePurchaseClick(p, purchaseHolder.getSession(), e.getSlot());
+            return;
+        }
+        if (!(rawHolder instanceof ShopHolder holder)) return;
         e.setCancelled(true); // cegah ambil/taruh item & shift-click dari inventory player
 
         if (!(e.getWhoClicked() instanceof Player p)) return;
@@ -77,14 +89,21 @@ public class ShopListener implements Listener {
         ShopItem si = page.items.get(slot);
         if (si == null) return;
 
-        // Klik kiri/kanan belum menjalankan beli/jual.
-        // Nanti aksi ini dialihkan ke GUI pembelian sesuai jumlah yang dipilih.
-        return;
+        if (si.canBuy()) {
+            manager.openPurchaseGui(p, cat, holder.page, si);
+        } else {
+            p.sendMessage(ShopManager.c(manager.msg("not-for-sale")));
+        }
     }
 
     @EventHandler
     public void onClose(InventoryCloseEvent e) {
         if (!(e.getPlayer() instanceof Player p)) return;
+        if (e.getView().getTopInventory().getHolder() instanceof PurchaseHolder purchaseHolder) {
+            ShopManager.PurchaseSession s = purchaseHolder.getSession();
+            if (s != null && !s.processing) manager.removePurchaseSession(p);
+            return;
+        }
         if (!(e.getView().getTopInventory().getHolder() instanceof SellHolder)) return;
         ShopManager.SellSession s = manager.getSession(p);
         if (s == null || s.processing) return;
@@ -110,6 +129,11 @@ public class ShopListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
+        ShopManager.PurchaseSession purchase = manager.getPurchaseSession(e.getPlayer());
+        if (purchase != null) {
+            manager.removePurchaseSession(e.getPlayer());
+            return;
+        }
         ShopManager.SellSession s = manager.getSession(e.getPlayer());
         if (s == null) return;
         if (!manager.returnAllGuiItems(e.getPlayer(), s)) {

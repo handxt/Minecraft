@@ -2,7 +2,7 @@
 
 Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kategori, beli/jual lewat klik, dan currency fleksibel lewat Vault serta ExcellentEconomy. Plugin ini dikembangkan bertahap agar makin mirip ShopGUI+, dengan prioritas pada transaksi yang aman.
 
-> Status: 2026-12-25 — v1.0.0. Build `./mvnw clean package` hijau dengan 2 unit test. Fitur `/sellhand`, `/sell`, dan GUI jual sudah ada; uji server Paper/ExcellentEconomy di Paper 26.3 belum dilakukan.
+> Status: 2026-12-26 — v1.2.44. Build `./mvnw clean package` hijau dengan 5 unit test. GUI pembelian berjumlah, tombol tambah/kurang, konfirmasi, dan `Shops/gui.yml` sudah ada; uji server Paper/ExcellentEconomy di Paper 26.3 belum dilakukan.
 
 > Catatan ExcellentEconomy: ExcellentEconomy 2.8.0 secara resmi mendukung Paper 1.21.8 sampai 26.1.2, bukan 26.3. Kalau Anda memakai Paper 26.3, verifikasi EE 2.8.0 berjalan di console dan uji transaksi `coins`. Kalau EE bermasalah, pilih salah satu: pakai EE versi yang mendukung 26.3, turunkan Paper ke 26.1.2, atau pakai Vault-only satu currency. cShop tetap bisa diload tanpa EE (`softdepend`), tetapi Vault wajib.
 
@@ -12,7 +12,7 @@ Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kateg
 - Default kategori `food.yml` tersedia di plugin, dengan dua halaman dan tombol navigasi.
 - Kategori bisa punya beberapa halaman; `previous` hanya halaman 2+, `back` hanya halaman 1, dan `next` tidak di halaman terakhir. Item mendukung lore custom.
 - Beli/jual item berdasarkan material dan slot, dengan harga per 1 item.
-- Quick action klik kiri/kanan di menu kategori ditunda dulu; nanti dialihkan ke GUI pembelian sesuai jumlah. Beli/jual tetap lewat command dan chest `/sell`.
+- Klik kiri/kanan pada item kategori membuka GUI pembelian berjumlah. GUI punya tombol `+32`/`+16`/`+1`, `-1`/`-16`/`-32`, slot item dengan jumlah stack sesuai quantity, back, chest placeholder, dan confirm. Quantity awal 1, maksimum `min(64, max stack item)`; tombol `+32`/`-32` hanya muncul jika maksimum ≥ 32, dan `+16`/`-16` hanya jika maksimum ≥ 16. Beli sukses tetap memakai uang dan item; kalau inventory penuh, item drop di lokasi player. Kalau drop gagal, transaksi dibatalkan dan uang dikembalikan. Confirm menampilkan total memakai format currency dan berubah hijau/merah sesuai saldo. Setelah beli, GUI tetap terbuka dengan quantity sama.
 - `/sellhand` menjual seluruh stack item di main hand.
 - `/sell [item] [jumlah]` menjual item tertentu; jumlah default 1. `/sell hand` menjual main hand, `/sell handall` menjual main hand + offhand, dan `/sell all` menjual main hand, semua inventory, dan offhand (tanpa armor). `/sell` tanpa argumen membuka chest jual.
 - Item dipindahkan dengan drag/klik chest normal; menutup GUI menjual item jual dan mengembalikan item non-jual ke slot kosong hotbar/inventory (slot 0–35), bukan armor/offhand. Kalau tidak ada slot kosong, item non-jual di-drop di lokasi player dan GUI tidak ditampilkan lagi. Tidak ada tombol atau aturan klik khusus.
@@ -26,7 +26,7 @@ Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kateg
 
 ## Batasan penting
 
-- GUI jual adalah chest 6 baris tanpa tombol/panel jumlah; tidak ada preview total. Beli/jual lewat GUI kategori masih 1/64.
+- GUI jual chest 6 baris tetap tanpa tombol/panel jumlah; tidak ada preview total. GUI pembelian kategori punya panel jumlah, tetapi tidak ada fitur chest penjualan; fitur itu di slot 32 GUI beli nanti.
 - Item non-jual yang ada di chest jual dikembalikan ke inventory (slot kosong pertama) saat GUI ditutup. Kalau tidak ada slot kosong, item di-drop di lokasi player dan GUI tidak ditampilkan lagi; item drop bisa diambil ulang/diambil orang lain.
 - `/sellhand` hanya main hand, bukan offhand. `/sell [item]` dan `/sell handall` membaca inventory player dan bisa menyentuh armor/offhand sesuai scope, tapi tidak ender chest. `/sell all` hanya main hand, semua inventory, dan offhand; tidak armor. `/sell all` luas dan tanpa konfirmasi.
 - Penjualan masih memakai identitas material/plain; nama, lore, dan enchantment tidak dipakai sebagai validasi, jadi item meta berbeda bisa ikut dianggap sama atau tidak terdeteksi. Validasi identitas eksplisit belum ada.
@@ -97,8 +97,8 @@ Semua file berada di `plugins/cShop/` setelah first run.
 | `lore.sell` | `&cJual: &f{price}` | Lore harga jual; `{price}` diisi format currency |
 | `lore.cannot-buy` | `&7Tidak bisa dibeli` | Lore saat beli nonaktif |
 | `lore.cannot-sell` | `&7Tidak bisa dijual` | Lore saat jual nonaktif |
-| `lore.hint-buy` | '' | Hint quick action beli; dikosongkan karena klik kiri/kanan di menu kategori ditunda |
-| `lore.hint-sell` | '' | Hint quick action jual; dikosongkan karena klik kiri/kanan di menu kategori ditunda |
+| `lore.hint-buy` | '' | Hint quick action beli; dikosongkan karena klik kiri/kanan membuka GUI pembelian |
+| `lore.hint-sell` | '' | Hint quick action jual; dikosongkan karena jual tetap lewat command/chest `/sell` |
 
 `messages` memuat pesan transaksi. Placeholder yang tersedia: `{count}`, `{amount}`, `{item}`, `{price}`, `{currency}`. Prefix ditambahkan otomatis.
 
@@ -106,7 +106,7 @@ Catatan: `saveDefaultConfig` hanya menyalin default bila `config.yml` belum ada.
 
 Kunci messages:
 
-- `no-permission`, `only-player`, `reloaded` (`{count}`), `bought` (`{amount}`, `{item}`, `{price}`), `not-enough-money` (`{price}`), `inventory-full`, `not-enough-items` (`{item}`), `not-for-sale`, `not-for-sell`, `currency-unavailable` (`{currency}`), `transaction-failed`, `sell-usage`, `sell-hand-empty`, `sell-item-not-found`, `sell-insufficient` (`{amount}`, `{available}`, `{item}`), `sell-amount-invalid`, `sell-nothing`, `sell-refund-failed`, `page-nav-unavailable`, `sell-gui-open`, `sell-gui-partial`.
+- `no-permission`, `only-player`, `reloaded` (`{count}`), `bought` (`{amount}`, `{item}`, `{price}`), `bought-dropped` (`{amount}`, `{item}`, `{price}`, `{dropped}`), `purchase-gui-open`, `not-enough-money` (`{price}`), `inventory-full`, `not-enough-items` (`{item}`), `not-for-sale`, `not-for-sell`, `currency-unavailable` (`{currency}`), `transaction-failed`, `sell-usage`, `sell-hand-empty`, `sell-item-not-found`, `sell-insufficient` (`{amount}`, `{available}`, `{item}`), `sell-amount-invalid`, `sell-nothing`, `sell-refund-failed`, `page-nav-unavailable`, `sell-gui-open`, `sell-gui-partial`.
 
 ### `Shops/config.yml`
 
@@ -126,6 +126,67 @@ categories:
 - `categories.<id>.gui-slot` adalah posisi ikon kategori di menu utama (0–53 untuk 6 baris).
 - `categories.<id>.file` adalah path relatif ke folder `Shops/`.
 - Hindari `gui-slot` duplikat atau di luar batas; kode belum memvalidasi duplikat `gui-slot`, dan ikon di luar batas akan dilewati.
+
+### `Shops/gui.yml`
+
+File ini mengatur tampilan GUI pembelian. Default ada di plugin dan akan disalin saat first run. Format global + override per kategori; hanya tampilan yang diatur (material, nama, lore, posisi slot), sedangkan aksi tombol tetap.
+
+```yaml
+global:
+  title: "&eBeli {item}"
+  slots:
+    "10":
+      action: add-32
+      material: lime_stained_glass_pane
+      name: "&a+32"
+      lore:
+        - "&7Tambah 32"
+    "11":
+      action: add-16
+      material: lime_stained_glass_pane
+      name: "&a+16"
+    "12":
+      action: add-1
+      material: lime_stained_glass_pane
+      name: "&a+1"
+    "13":
+      item: true
+    "14":
+      action: remove-1
+      material: red_stained_glass_pane
+      name: "&c-1"
+    "15":
+      action: remove-16
+      material: red_stained_glass_pane
+      name: "&c-16"
+    "16":
+      action: remove-32
+      material: red_stained_glass_pane
+      name: "&c-32"
+    "31":
+      action: back
+      material: compass
+      name: "&cBack"
+    "32":
+      action: chest
+      material: chest
+      name: "&7Chest"
+    "33":
+      action: confirm
+      material: emerald
+      name: "&aBeli"
+
+categories:
+  food:
+    title: "&eBeli &fSteak"
+    slots:
+      "10":
+        name: "&a+32 porsi"
+```
+
+`Aksi` yang didukung: `add-32`, `add-16`, `add-1`, `remove-1`, `remove-16`, `remove-32`, `back`, `chest`, `confirm`, dan `item` untuk slot item dinamis. Slot tanpa aksi dan material bukan `AIR` berfungsi sebagai dekoratif. Gunakan `material: AIR` untuk menyembunyikan slot. Slots di luar 0–35 diabaikan dengan warning.
+
+Aturan quantity: awal 1, maksimum `min(64, max stack item)`. Tombol `+32`/`-32` hanya muncul jika maksimum ≥ 32; `+16`/`-16` hanya jika maksimum ≥ 16. Tombol `+1`/`-1` selalu muncul. Tambah/kurang clamp ke batas; kurang melewati 1 tetap 1. Slot 13 menampilkan item dengan `amount = quantity` dan lore tambahan `Jumlah`, `Harga/unit`, `Total`. Slot 33 confirm menampilkan total berwarna hijau/merah sesuai saldo; klik membeli. Setelah beli, GUI tetap terbuka dengan quantity sama. Kalau inventory penuh, item drop di lokasi player; kalau drop gagal, transaksi dibatalkan dan uang dikembalikan.
 
 ### File kategori
 
@@ -232,10 +293,14 @@ Aturan lain:
 1. Jalankan `/shop` atau `/cshop`.
 2. Klik ikon kategori di menu utama.
 3. Di menu kategori:
-   - Klik kiri/kanan pada item: ditunda dulu, tidak membeli/menjual; nanti dialihkan ke GUI pembelian sesuai jumlah.
+   - Klik kiri/kanan pada item membuka GUI pembelian berjumlah.
+   - Di GUI pembelian: `+32`/`+16`/`+1` menambah quantity, `-1`/`-16`/`-32` mengurangi, slot 13 menampilkan item dengan jumlah stack sesuai quantity, `Back` kembali ke halaman kategori, `Chest` placeholder, dan `Beli` memproses pembelian. Tombol `+32`/`-32` hanya muncul jika maksimum item ≥ 32; `+16`/`-16` hanya jika ≥ 16.
+   - Quantity awal 1, maksimum `min(64, max stack item)`. Tambah/kurang clamp ke batas; kurang dari 1 tetap 1.
+   - Slot item menampilkan lore `Jumlah`, `Harga/unit`, dan `Total` memakai format currency. Tombol Beli menampilkan total hijau jika cukup uang, merah jika kurang; klik saat cukup membeli.
+   - Setelah beli sukses, GUI tetap terbuka dengan quantity sama; pemain bisa membeli lagi. Kalau inventory penuh, item drop di lokasi player; kalau drop gagal, transaksi dibatalkan dan uang dikembalikan.
    - Klik tombol kembali: kembali ke menu utama.
    - Tombol previous hanya muncul di halaman 2+, back hanya di halaman 1, dan next tidak muncul di halaman terakhir. Klik tombol yang ada untuk pindah halaman/kembali.
-4. Cooldown 250 ms mencegah click spam; drag di GUI kategori dibatalkan.
+4. Cooldown 250 ms mencegah click spam; drag di GUI kategori dan GUI pembelian dibatalkan.
 5. Pesan error menunjukkan uang kurang, inventory penuh, item tidak cukup, currency tidak tersedia, atau transaksi gagal.
 
 ### Perintah jual
@@ -259,7 +324,7 @@ Aturan lain:
 - Keberhasilan jual selalu memakai Action Bar, bukan chat: `/sellhand`, `/sell hand`, `/sell handall`, `/sell all`, `/sell [item] [jumlah]`, dan chest `/sell` menampilkan `+<nominal>`. Pada transaksi dengan beberapa currency, total ditampilkan per currency, dipisahkan ` | `. Error tetap chat.
 - `/sell [item]`, `/sell hand`, `/sell handall`, dan `/sell all` tidak membuka chest; mereka langsung menjual. Jika chest jual masih terbuka, command memberi pesan "GUI jual masih terbuka".
 
-Belum ada panel jumlah/preview total di chest jual, dan sell all lewat GUI kategori masih 1/64. Jual cepat di GUI kategori sudah tidak aktif: klik kiri/kanan tidak membeli atau menjual; nanti aksi ini dialihkan ke GUI pembelian sesuai jumlah yang dipilih.
+Chest jual masih memakai perilaku chest normal; item non-jual dikembalikan ke inventory slot kosong pertama, atau di-drop di lokasi player kalau tidak ada slot kosong. Item drop bisa diambil ulang/diambil orang lain. GUI pembelian kategori sudah punya panel jumlah, tetapi fitur chest di slot 32 GUI beli masih belum ada.
 
 ## Build dan development
 
@@ -269,7 +334,7 @@ Requirements build: JDK 25 dan Maven Wrapper 3.9.16. Jika default Java di shell 
 ./mvnw clean package
 ```
 
-Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.43-des260925.jar` (Desember 26, 09:25). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
+Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.44-des261044.jar` (Desember 26, 10:44). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
 
 ```bash
 TZ=Asia/Jakarta ./mvnw clean package
@@ -312,7 +377,7 @@ Struktur utama:
 
 ## Limitations dan roadmap
 
-- GUI jumlah/preview total dan sell all lewat GUI kategori masih Fase 1. Perintah sell dan chest jual normal sudah ada, tetapi belum ada panel jumlah.
+- GUI pembelian kategori sudah punya panel jumlah dan tombol tambah/kurang, tetapi sell all lewat GUI kategori belum ada dan fitur chest di slot 32 GUI beli belum ada. Perintah sell dan chest jual normal sudah ada.
 - Chest jual memakai perilaku chest normal; item non-jual dikembalikan ke inventory slot kosong pertama, atau di-drop di lokasi player kalau tidak ada slot kosong. Item drop bisa diambil ulang/diambil orang lain.
 - `/sell all` luas dan tanpa konfirmasi, tetapi tidak armor; hati-hati saat memakainya.
 - Harga duplikat disamakan saat load ke harga kategori pertama. File config tidak ditulis ulang; bila admin mengedit harga lama, hasil setelah reload bisa berubah lagi.
@@ -339,3 +404,4 @@ Changelog singkat:
 | 2026-12-26 | 1.2.41 | Tombol navigasi bersifat per halaman: previous hanya halaman 2+, back hanya halaman 1, next tidak di halaman terakhir; `/sell` tab completion tidak lagi menampilkan `reload` dan menampilkan hand/handall/all/item. |
 | 2026-12-26 | 1.2.42 | `food.yml` ikut disalin saat first run seperti `Example_block.yml`; `/sell` suggestion menaruh `hand`/`handall`/`all` di depan item dan menambah batas suggestion. |
 | 2026-12-26 | 1.2.43 | `/sell` tab completion hanya menampilkan `hand`/`handall`/`all`; item jual dihapus dari suggestion. |
+| 2026-12-26 | 1.2.44 | GUI pembelian berjumlah: klik kiri/kanan item kategori membuka GUI 4 baris, tombol `+32`/`+16`/`+1` dan `-1`/`-16`/`-32`, slot item dengan amount sesuai quantity, lore jumlah/unit/total, confirm hijau/merah, back, chest placeholder, dan inventory-full drop/refund. Ditambah `Shops/gui.yml` global + override per kategori untuk tampilan. |

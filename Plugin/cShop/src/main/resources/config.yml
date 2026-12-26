@@ -35,6 +35,8 @@ messages:
   only-player: '&cCommand ini hanya untuk player.'
   reloaded: '&aConfig cShop di-reload. Kategori dimuat: &f{count}'
   bought: '&aBerhasil membeli &f{amount}x {item} &asenilai &f{price}&a.'
+  bought-dropped: '&aBeli &f{amount}x {item} &asenilai &f{price}&a; &e{dropped}x {item} &cdrop karena inventory penuh.'
+  purchase-gui-open: '&cGUI pembelian masih terbuka.'
   not-enough-money: '&cUang kamu kurang. Butuh &f{price}&c.'
   inventory-full: '&cInventory kamu penuh.'
   not-enough-items: '&cKamu tidak punya &f{item}&c.'

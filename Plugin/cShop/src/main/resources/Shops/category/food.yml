@@ -29,7 +29,7 @@ pages:
         sell: 2
         lore:
           - "&7Porsi dasar"
-          - "&8Klik kiri beli | Klik kanan jual"
+          - "&8Klik untuk membeli"
       Sweet Berry:
         material: sweet_berries
         name: Sweet Berry
@@ -38,7 +38,7 @@ pages:
         sell: 1
         lore:
           - "&7Buah liar"
-          - "&8Klik kiri beli | Klik kanan jual"
+          - "&8Klik untuk membeli"
       Melon:
         material: melon_slice
         name: Melon
@@ -47,7 +47,7 @@ pages:
         sell: 1
         lore:
           - "&7Sukrosa"
-          - "&8Klik kiri beli | Klik kanan jual"
+          - "&8Klik untuk membeli"
       Carrot:
         material: carrot
         name: Carrot
@@ -56,7 +56,7 @@ pages:
         sell: 2
         lore:
           - "&7Sayuran"
-          - "&8Klik kiri beli | Klik kanan jual"
+          - "&8Klik untuk membeli"
       Apple:
         material: apple
         name: Apple
@@ -65,7 +65,7 @@ pages:
         sell: 3
         lore:
           - "&7Buah"
-          - "&8Klik kiri beli | Klik kanan jual"
+          - "&8Klik untuk membeli"
       Chicken:
         material: cooked_chicken
         name: Chicken
@@ -74,7 +74,7 @@ pages:
         sell: 5
         lore:
           - "&7Daging matang"
-          - "&8Klik kiri beli | Klik kanan jual"
+          - "&8Klik untuk membeli"
       Steak:
         material: cooked_beef
         name: Steak
@@ -83,7 +83,7 @@ pages:
         sell: -1
         lore:
           - "&7Daging matang premium"
-          - "&8Klik kiri beli | Klik kanan jual"
+          - "&8Klik untuk membeli"
       Golden Carrot:
         material: golden_carrot
         name: Golden Carrot
@@ -92,7 +92,7 @@ pages:
         sell: -1
         lore:
           - "&7Carrot emas"
-          - "&8Klik kiri beli | Klik kanan jual"
+          - "&8Klik untuk membeli"
       Golden Apple:
         material: golden_apple
         name: Golden Apple
@@ -101,7 +101,7 @@ pages:
         sell: -1
         lore:
           - "&7Apel emas"
-          - "&8Klik kiri beli | Klik kanan jual"
+          - "&8Klik untuk membeli"
 
   page2:
     title: "&8Shop &7» &aFood &7| &fPage 2"

@@ -33,8 +33,12 @@ public class ShopManager {
     private int mainRows = 6;
     private final Map<String, Category> categories = new LinkedHashMap<>();
     private final Map<UUID, SellSession> sellSessions = new HashMap<>();
+    private final Map<UUID, PurchaseSession> purchaseSessions = new HashMap<>();
+    private final Map<String, PurchaseGuiTemplate> purchaseGuiOverrides = new LinkedHashMap<>();
+    private PurchaseGuiTemplate globalPurchaseGui;
 
     private static final int SELL_ROWS = 6;
+    private static final int PURCHASE_ROWS = 4;
 
     public ShopManager(CShop plugin, CurrencyService currencyService) {
         this.plugin = plugin;
@@ -132,6 +136,8 @@ public class ShopManager {
             }
             categories.put(id, cat);
         }
+        loadPurchaseGuis();
+        unifyPrices();
     }
 
     private void loadPageItems(ConfigurationSection source, Category.Page page, String file, String categoryCurrency) {
@@ -303,6 +309,336 @@ public class ShopManager {
         if (page > 0 && cat.previousButton != null) placeButton(inv, cat.previousButton);
         if (page < cat.pages.size() - 1 && cat.nextButton != null) placeButton(inv, cat.nextButton);
         p.openInventory(inv);
+    }
+
+    public void openPurchaseGui(Player p, Category cat, int page, ShopItem si) {
+        if (cat == null || si == null) return;
+        if (!si.canBuy()) {
+            p.sendMessage(c(msg("not-for-sale")));
+            return;
+        }
+        if (purchaseSessions.containsKey(p.getUniqueId())) {
+            p.sendMessage(c(msg("purchase-gui-open")));
+            return;
+        }
+        int safePage = Math.max(0, Math.min(cat.pages.size() - 1, page));
+        PurchaseGuiTemplate template = purchaseGuiFor(cat.id);
+        PurchaseSession session = new PurchaseSession(cat, safePage, si, template, 1);
+        PurchaseHolder holder = new PurchaseHolder(session);
+        Inventory inv = Bukkit.createInventory(holder, PURCHASE_ROWS * 9, c(resolvePurchaseTitle(template.title, si)));
+        session.gui = inv;
+        holder.setInventory(inv);
+        purchaseSessions.put(p.getUniqueId(), session);
+        refreshPurchaseGui(p, session);
+        p.openInventory(inv);
+    }
+
+    private String resolvePurchaseTitle(String template, ShopItem si) {
+        String name = si.name != null && !si.name.isBlank() ? si.name : pretty(si.material);
+        return (template == null ? "&eBeli {item}" : template).replace("{item}", name);
+    }
+
+    private PurchaseGuiTemplate purchaseGuiFor(String categoryId) {
+        PurchaseGuiTemplate override = purchaseGuiOverrides.get(categoryId);
+        return override != null ? override : globalPurchaseGui;
+    }
+
+    private void loadPurchaseGuis() {
+        File file = new File(plugin.getDataFolder(), "Shops/gui.yml");
+        PurchaseGuiTemplate global = defaultPurchaseGui();
+        purchaseGuiOverrides.clear();
+        if (file.exists()) {
+            YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
+            ConfigurationSection globalSection = y.getConfigurationSection("global");
+            if (globalSection != null) global = parsePurchaseGuiSection(globalSection);
+            if (global.title == null || global.title.isBlank()) global.title = "&eBeli {item}";
+
+            ConfigurationSection categories = y.getConfigurationSection("categories");
+            if (categories != null) {
+                for (String id : categories.getKeys(false)) {
+                    ConfigurationSection section = categories.getConfigurationSection(id);
+                    if (section == null) continue;
+                    PurchaseGuiTemplate override = parsePurchaseGuiSection(section);
+                    PurchaseGuiTemplate merged = new PurchaseGuiTemplate();
+                    merged.title = override.title == null ? global.title : override.title;
+                    merged.slots.putAll(global.slots);
+                    merged.slots.putAll(override.slots);
+                    purchaseGuiOverrides.put(id, merged);
+                }
+            }
+        }
+        globalPurchaseGui = global;
+    }
+
+    private PurchaseGuiTemplate parsePurchaseGuiSection(ConfigurationSection section) {
+        PurchaseGuiTemplate template = new PurchaseGuiTemplate();
+        if (section == null) return template;
+        template.title = section.contains("title") ? section.getString("title") : null;
+        ConfigurationSection slots = section.getConfigurationSection("slots");
+        if (slots == null) return template;
+        for (String key : slots.getKeys(false)) {
+            int slot;
+            try {
+                slot = Integer.parseInt(key);
+            } catch (NumberFormatException e) {
+                plugin.getLogger().warning("Slot GUI pembelian bukan angka: " + key);
+                continue;
+            }
+            if (slot < 0 || slot >= PURCHASE_ROWS * 9) {
+                plugin.getLogger().warning("Slot GUI pembelian di luar 4 baris: " + key);
+                continue;
+            }
+            ConfigurationSection s = slots.getConfigurationSection(key);
+            if (s == null) continue;
+            PurchaseGuiSlot slotDef = new PurchaseGuiSlot();
+            slotDef.action = s.getString("action", "none");
+            slotDef.item = s.getBoolean("item", false) || "item".equals(slotDef.action);
+            if (slotDef.item) {
+                slotDef.material = Material.AIR;
+                slotDef.name = "&f";
+                slotDef.lore = new ArrayList<>();
+            } else {
+                Material material = Material.matchMaterial(s.getString("material", "AIR"));
+                if (material == null) {
+                    plugin.getLogger().warning("Material GUI pembelian tidak valid di slot " + slot);
+                    continue;
+                }
+                slotDef.material = material;
+                slotDef.name = s.getString("name", "&f");
+                slotDef.lore = parseLore(s);
+            }
+            template.slots.put(slot, slotDef);
+        }
+        return template;
+    }
+
+    private PurchaseGuiTemplate defaultPurchaseGui() {
+        PurchaseGuiTemplate template = new PurchaseGuiTemplate();
+        template.title = "&eBeli {item}";
+        addDefaultPurchaseSlot(template, 10, "lime_stained_glass_pane", "&a+32", List.of("&7Tambah 32"), "add-32");
+        addDefaultPurchaseSlot(template, 11, "lime_stained_glass_pane", "&a+16", List.of("&7Tambah 16"), "add-16");
+        addDefaultPurchaseSlot(template, 12, "lime_stained_glass_pane", "&a+1", List.of("&7Tambah 1"), "add-1");
+        PurchaseGuiSlot item = new PurchaseGuiSlot();
+        item.item = true;
+        item.action = "item";
+        template.slots.put(13, item);
+        addDefaultPurchaseSlot(template, 14, "red_stained_glass_pane", "&c-1", List.of("&7Kurang 1"), "remove-1");
+        addDefaultPurchaseSlot(template, 15, "red_stained_glass_pane", "&c-16", List.of("&7Kurang 16"), "remove-16");
+        addDefaultPurchaseSlot(template, 16, "red_stained_glass_pane", "&c-32", List.of("&7Kurang 32"), "remove-32");
+        addDefaultPurchaseSlot(template, 31, "compass", "&cBack", List.of("&7Kembali ke kategori"), "back");
+        addDefaultPurchaseSlot(template, 32, "chest", "&7Chest", List.of("&7Fitur segera"), "chest");
+        addDefaultPurchaseSlot(template, 33, "emerald", "&aBeli", List.of(), "confirm");
+        return template;
+    }
+
+    private void addDefaultPurchaseSlot(PurchaseGuiTemplate template, int slot, String material, String name, List<String> lore, String action) {
+        PurchaseGuiSlot slotDef = new PurchaseGuiSlot();
+        slotDef.material = Material.matchMaterial(material);
+        slotDef.name = name;
+        slotDef.lore = new ArrayList<>(lore);
+        slotDef.action = action;
+        template.slots.put(slot, slotDef);
+    }
+
+    private void refreshPurchaseGui(Player p, PurchaseSession session) {
+        session.processing = true;
+        try {
+            Inventory inv = session.gui;
+            if (inv == null) return;
+            inv.clear();
+            int max = maxPurchaseQuantity(session.item);
+            for (Map.Entry<Integer, PurchaseGuiSlot> entry : session.template.slots.entrySet()) {
+                int slot = entry.getKey();
+                PurchaseGuiSlot slotDef = entry.getValue();
+                if (slot < 0 || slot >= inv.getSize()) continue;
+                if (slotDef.item) {
+                    placePurchaseItem(inv, slot, session, max);
+                } else if (slotDef.material == Material.AIR) {
+                    continue;
+                } else if (!isPurchaseButtonVisible(slotDef.action, max)) {
+                    continue;
+                } else {
+                    placePurchaseButton(inv, slot, slotDef, p, session);
+                }
+            }
+        } finally {
+            session.processing = false;
+        }
+    }
+
+    private void placePurchaseItem(Inventory inv, int slot, PurchaseSession session, int max) {
+        ShopItem si = session.item;
+        int amount = Math.max(1, Math.min(max, session.quantity));
+        ItemStack it = new ItemStack(si.material, amount);
+        ItemMeta meta = it.getItemMeta();
+        if (meta == null) return;
+        meta.displayName(c(si.name != null && !si.name.isBlank() ? si.name : pretty(si.material)));
+        List<Component> lore = new ArrayList<>();
+        for (String l : si.lore) lore.add(c(l));
+        if (!si.lore.isEmpty()) lore.add(c(""));
+        String currencyId = effectiveCurrency(si);
+        CurrencyProvider provider = providerFor(si);
+        String unit = provider != null ? provider.format(currencyId, si.buy) : String.valueOf(si.buy);
+        String total = provider != null
+                ? provider.format(currencyId, si.buy * session.quantity)
+                : String.valueOf(si.buy * session.quantity);
+        lore.add(c("&7Jumlah: &f" + session.quantity));
+        lore.add(c("&7Harga/unit: &f" + unit));
+        lore.add(c("&7Total: &f" + total));
+        meta.lore(lore);
+        it.setItemMeta(meta);
+        inv.setItem(slot, it);
+    }
+
+    private void placePurchaseButton(Inventory inv, int slot, PurchaseGuiSlot slotDef, Player p, PurchaseSession session) {
+        ItemStack it = new ItemStack(slotDef.material);
+        ItemMeta meta = it.getItemMeta();
+        if (meta == null) return;
+        meta.displayName(c(slotDef.name));
+        List<Component> lore = new ArrayList<>();
+        for (String l : slotDef.lore) lore.add(c(l));
+        if ("confirm".equals(slotDef.action)) {
+            String currencyId = effectiveCurrency(session.item);
+            CurrencyProvider provider = providerFor(session.item);
+            double total = session.item.buy * session.quantity;
+            String price = provider != null ? provider.format(currencyId, total) : String.valueOf(total);
+            boolean affordable = provider != null && provider.hasBalance(p, currencyId, total);
+            if (!lore.isEmpty()) lore.add(c(""));
+            lore.add(c(affordable ? "&a" + price : "&c" + price));
+            lore.add(c(affordable ? "&7Klik untuk membeli" : "&7Kurang uang"));
+        }
+        meta.lore(lore);
+        it.setItemMeta(meta);
+        inv.setItem(slot, it);
+    }
+
+    static boolean isPurchaseButtonVisible(String action, int max) {
+        if (action == null || "none".equals(action)) return true;
+        return switch (action) {
+            case "add-32", "remove-32" -> max >= 32;
+            case "add-16", "remove-16" -> max >= 16;
+            case "add-1", "remove-1", "back", "chest", "confirm", "item" -> true;
+            default -> true;
+        };
+    }
+
+    static int maxPurchaseQuantity(ShopItem si) {
+        return maxPurchaseQuantity(si.material.getMaxStackSize());
+    }
+
+    static int maxPurchaseQuantity(int stackSize) {
+        return Math.max(1, Math.min(64, stackSize));
+    }
+
+    void handlePurchaseClick(Player p, PurchaseSession session, int slot) {
+        if (session.processing) return;
+        PurchaseGuiSlot slotDef = session.template.slots.get(slot);
+        if (slotDef == null || slotDef.item) return;
+        String action = slotDef.action;
+        if (action == null || "none".equals(action)) return;
+        switch (action) {
+            case "add-32" -> changePurchaseQuantity(p, session, 32);
+            case "add-16" -> changePurchaseQuantity(p, session, 16);
+            case "add-1" -> changePurchaseQuantity(p, session, 1);
+            case "remove-32" -> changePurchaseQuantity(p, session, -32);
+            case "remove-16" -> changePurchaseQuantity(p, session, -16);
+            case "remove-1" -> changePurchaseQuantity(p, session, -1);
+            case "back" -> closeAndReturnToCategory(p, session);
+            case "confirm" -> purchaseItem(p, session);
+            case "chest" -> {
+                // Placeholder; fitur chest akan ditambahkan nanti.
+            }
+            default -> {
+                // Tombol dekoratif.
+            }
+        }
+    }
+
+    private void changePurchaseQuantity(Player p, PurchaseSession session, int delta) {
+        if (session.processing) return;
+        int max = maxPurchaseQuantity(session.item);
+        if (delta > 0) session.quantity = Math.min(max, session.quantity + delta);
+        else session.quantity = Math.max(1, session.quantity + delta);
+        refreshPurchaseGui(p, session);
+    }
+
+    private void closeAndReturnToCategory(Player p, PurchaseSession session) {
+        purchaseSessions.remove(p.getUniqueId());
+        p.closeInventory();
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (p.isOnline()) openCategory(p, session.category, session.page);
+        });
+    }
+
+    private void purchaseItem(Player p, PurchaseSession session) {
+        if (session.processing) return;
+        session.processing = true;
+        try {
+            ShopItem si = session.item;
+            if (!si.canBuy()) {
+                p.sendMessage(c(msg("not-for-sale")));
+                refreshPurchaseGui(p, session);
+                return;
+            }
+            String currencyId = effectiveCurrency(si);
+            CurrencyProvider provider = providerFor(si);
+            if (provider == null) {
+                p.sendMessage(c(msg("currency-unavailable", "currency", currencyId)));
+                refreshPurchaseGui(p, session);
+                return;
+            }
+            int amount = Math.max(1, Math.min(maxPurchaseQuantity(si), session.quantity));
+            double total = si.buy * amount;
+            if (!provider.hasBalance(p, currencyId, total)) {
+                p.sendMessage(c(msg("not-enough-money", "price", provider.format(currencyId, total))));
+                refreshPurchaseGui(p, session);
+                return;
+            }
+            if (!provider.withdraw(p, currencyId, total)) {
+                p.sendMessage(c(msg("transaction-failed")));
+                refreshPurchaseGui(p, session);
+                return;
+            }
+            ItemStack[] snapshot = snapshotInventory(p);
+            int left = amount;
+            while (left > 0) {
+                int stack = Math.min(left, si.material.getMaxStackSize());
+                Map<Integer, ItemStack> leftover = p.getInventory().addItem(new ItemStack(si.material, stack));
+                int leftoverAmount = leftoverAmount(leftover);
+                if (leftoverAmount > 0) {
+                    left = leftoverAmount;
+                    break;
+                }
+                left -= stack;
+            }
+            if (left > 0) {
+                Item spawned = p.getWorld().dropItemNaturally(p.getLocation(), new ItemStack(si.material, left));
+                if (spawned == null) {
+                    restoreInventory(p, snapshot);
+                    if (!provider.deposit(p, currencyId, total)) {
+                        plugin.getLogger().severe("Gagal refund " + total + " " + currencyId + " untuk " + p.getName());
+                    }
+                    p.sendMessage(c(msg("transaction-failed")));
+                    refreshPurchaseGui(p, session);
+                    return;
+                }
+            }
+            if (left > 0) {
+                p.sendMessage(c(msg("bought-dropped",
+                        "amount", String.valueOf(amount),
+                        "item", pretty(si.material),
+                        "price", provider.format(currencyId, total),
+                        "dropped", String.valueOf(left))));
+            } else {
+                p.sendMessage(c(msg("bought",
+                        "amount", String.valueOf(amount),
+                        "item", pretty(si.material),
+                        "price", provider.format(currencyId, total))));
+            }
+            refreshPurchaseGui(p, session);
+        } finally {
+            session.processing = false;
+        }
     }
 
     private String pageTitle(Category cat, Category.Page page, int index) {
@@ -951,6 +1287,32 @@ public class ShopManager {
 
     public void removeSession(Player p) {
         sellSessions.remove(p.getUniqueId());
+    }
+
+    public PurchaseSession getPurchaseSession(Player p) {
+        return purchaseSessions.get(p.getUniqueId());
+    }
+
+    public void removePurchaseSession(Player p) {
+        purchaseSessions.remove(p.getUniqueId());
+    }
+
+    public static class PurchaseSession {
+        public final Category category;
+        public final int page;
+        public final ShopItem item;
+        public final PurchaseGuiTemplate template;
+        public int quantity;
+        public Inventory gui;
+        public boolean processing;
+
+        public PurchaseSession(Category category, int page, ShopItem item, PurchaseGuiTemplate template, int quantity) {
+            this.category = category;
+            this.page = page;
+            this.item = item;
+            this.template = template;
+            this.quantity = quantity;
+        }
     }
 
     public static class SellSession {

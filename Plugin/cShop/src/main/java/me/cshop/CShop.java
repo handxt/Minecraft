@@ -23,6 +23,7 @@ public class CShop extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         saveIfMissing("Shops/config.yml");
+        saveIfMissing("Shops/gui.yml");
         saveIfMissing("Shops/category/Example_block.yml");
         saveIfMissing("Shops/category/food.yml");
 

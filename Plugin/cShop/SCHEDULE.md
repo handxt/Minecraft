@@ -2,7 +2,7 @@
 
 **Lokasi:** `Plugin/cShop/SCHEDULE.md`
 **Acuan:** dokumentasi ShopGUI+ di `docs.brcdev.net` dan kode cShop yang ada.
-**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan. Fase 1.2 — lore item dan halaman/tombol kategori — sudah diimplementasikan. Fase 1.3 — perbaikan non-jual slot, nonaktifkan klik cepat kategori, build bernama versi/tanggal/jam, dan default food — sudah diimplementasikan. Fase 1.4 — tombol navigasi per halaman dan `/sell` tab completion — sudah diimplementasikan. Fase 1.5 — first-run `food.yml` dan ordering suggestion `/sell` — sudah diimplementasikan. Fase 1.6 — menghapus item dari suggestion `/sell` — sudah diimplementasikan; verifikasi runtime masih pending.
+**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan. Fase 1.2 — lore item dan halaman/tombol kategori — sudah diimplementasikan. Fase 1.3 — perbaikan non-jual slot, nonaktifkan klik cepat kategori, build bernama versi/tanggal/jam, dan default food — sudah diimplementasikan. Fase 1.4 — tombol navigasi per halaman dan `/sell` tab completion — sudah diimplementasikan. Fase 1.5 — first-run `food.yml` dan ordering suggestion `/sell` — sudah diimplementasikan. Fase 1.6 — menghapus item dari suggestion `/sell` — sudah diimplementasikan. Fase 1.7 — GUI pembelian berjumlah, tombol tambah/kurang, confirm, dan `Shops/gui.yml` global + override per kategori — sudah diimplementasikan; verifikasi runtime masih pending.
 
 ## Keputusan pending
 
@@ -28,9 +28,9 @@ cShop tidak perlu meniru 100% fitur ShopGUI+ di tahap awal. Prioritas adalah fit
 - Proyek: Maven, Java 25, Paper API `26.3.build.+` (arah target), ExcellentEconomy API 2.8.0 sebagai dependency opsional/provided.
 - Server Tuan: Paper 26.3, Java 25, ExcellentEconomy 2.8.0. cShop sekarang telah dipindah ke target Paper 26.3/Java 25 dan `api-version` 26.3; build bersih berhasil dengan JDK 25.
 - Catatan kompatibilitas penting: dokumentasi ExcellentEconomy 2.8.0 menyebut support Paper 1.21.8 sampai 26.1.2, sehingga Paper 26.3 di luar rentang resmi tersebut. Kalau EE 2.8.0 benar-benar berjalan di 26.3, catat sebagai skenario yang perlu dipastikan; kalau tidak, cari versi EE yang mendukung 26.3 atau tunda integrasi EE. Jangan mengasumsikan support otomatis.
-- Maven Wrapper (`./mvnw`) 3.9.16 dan JDK 25 dipakai untuk build. `./mvnw clean package` berhasil dengan 2 unit test; build tidak lagi mengandalkan `target/` yang lama.
+- Maven Wrapper (`./mvnw`) 3.9.16 dan JDK 25 dipakai untuk build. `./mvnw clean package` berhasil dengan 5 unit test; build tidak lagi mengandalkan `target/` yang lama.
 - Fitur yang sudah ada: `/shop`, `/shop reload`, menu utama, kategori, item berbasis material/slot/buy/sell/nama, ekonomi Vault, klik kiri 1, shift-kiri 64, klik kanan jual 1, shift-kanan jual 64, `/sellhand`, `/sell [item] [jumlah]`, dan GUI jual drag/auto-sell-on-close.
-- Fitur yang belum ada: GUI jumlah/preview total, sell all lewat GUI kategori, halaman, banyak shop, price modifier, jenis item (permission/enchantment/command/dummy/shop_link), per-item permission, API/event, dan setelan lanjutan ShopGUI+.
+- Fitur yang belum ada: sell all lewat GUI kategori, halaman, banyak shop, price modifier, jenis item (permission/enchantment/command/dummy/shop_link), per-item permission, API/event, dan setelan lanjutan ShopGUI+.
 - Temuan teknis yang perlu diperbaiki sejak awal:
   - Return value `withdrawPlayer` dan `depositPlayer` belum dicek. Ini berisiko memberi item tanpa uang atau menghilangkan uang tanpa item bila gagal. (Sudah ditangani di Fase 0 ini dengan memeriksa `transactionSuccess()` dan rollback/restoration.)
   - Penjualan membandingkan item dengan item kosong material yang sama. Karena `isSimilar` di Paper 26.3 mengikuti `equals`, komponen seperti nama/lore/enchantment bisa membuat item tidak terdeteksi dan tidak terjual. Validasi identitas item eksplisit masih tersisa.
@@ -114,7 +114,7 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 - Tambah unit test untuk logika murni: format uang, kuota, free space, dan pembulatan. Tambahkan checklist manual untuk skenario transaksi.
 
 **Status Fase 0 sekarang:**
-- Build: `pom.xml` memakai Java 25 dan Paper API `26.3.build.278-stable`; `plugin.yml` memakai `api-version: 26.3` dan `softdepend: ExcellentEconomy`. `mvn clean package` berhasil dengan 2 unit test.
+- Build: `pom.xml` memakai Java 25 dan Paper API `26.3.build.278-stable`; `plugin.yml` memakai `api-version: 26.3` dan `softdepend: ExcellentEconomy`. `mvn clean package` berhasil dengan 5 unit test.
 - Build memakai NightCore `2.17.2` sebagai dependency provided karena POM EE 2.8.0 tidak memindahkannya. Runtime EE 2.8.0 memakai NightCore versi EE; uji provider EE di server wajib karena EE 2.8.0 hanya resmi sampai Paper 26.1.2.
 - Currency: `CurrencyProvider`, `VaultCurrencyProvider` (memeriksa `transactionSuccess()`), `ExcellentEconomyCurrencyProvider`, dan `CurrencyService`. Config `default-currency` dan `vault-currency-id`; setiap kategori/item bisa override dengan `currency`.
 - Transaksi: beli/jual memeriksa provider, mengambil snapshot inventory, dan restore/refund bila gagal. Beli menanggapi penambahan item sebagian; jual mengembalikan item bila deposit gagal.
@@ -279,6 +279,29 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 - Jika first arg bukan subperintah dan kedua argumen di-Tab, nomor jumlah tetap muncul.
 
 **Kriteria selesai Fase 1.6:** `/sell` + Tab hanya menampilkan subperintah; `/sell hand` + Tab di argumen kedua tidak menampilkan subperintah; build/test hijau. Uji runtime masih perlu.
+
+---
+
+### Fase 1.7 — GUI pembelian berjumlah dan config tampilan (diimplementasikan)
+
+**Tujuan:** klik kiri/kanan pada item kategori membuka GUI beli berjumlah, dengan tombol tambah/kurang, preview item, dan konfirmasi. Tampilan GUI dapat dikustomisasi lewat `Shops/gui.yml` global + override per kategori.
+
+**Isi:**
+- Klik kiri/kanan pada item kategori yang bisa dibeli membuka GUI 4 baris. Item yang tidak bisa dibeli memberi pesan error.
+- Slot 10/11/12: `+32`/`+16`/`+1` dengan `lime_stained_glass_pane`. Slot 14/15/16: `-1`/`-16`/`-32` dengan `red_stained_glass_pane`.
+- Slot 13: item yang dibeli dengan `amount = quantity`; lore asli dipertahankan lalu ditambah `Jumlah`, `Harga/unit`, dan `Total` memakai format currency.
+- Slot 31: back ke halaman kategori (default `COMPASS`). Slot 32: chest placeholder (default `CHEST`, tanpa aksi). Slot 33: confirm emerald; lore total berwarna hijau jika cukup uang, merah jika kurang; klik membeli.
+- Quantity awal 1; maksimum `min(64, max stack item)`. Tombol `+32`/`-32` hanya tampil jika maksimum ≥ 32; `+16`/`-16` hanya jika ≥ 16; `+1`/`-1` selalu tampil. Tambah/kurang clamp ke batas; kurang dari 1 tetap 1.
+- Setelah beli sukses, GUI tetap terbuka dengan quantity sama. Confirm diperbarui sesuai saldo. Kalau inventory penuh, item drop di lokasi player; kalau drop gagal, inventory dikembalikan dan uang dikembalikan.
+- `Shops/gui.yml` memuat `global` dan `categories.<id>`; override per kategori digabung dengan global. Hanya material/nama/lore/posisi slot yang dikustomisasi; aksi tombol tetap.
+- `/shop reload` memuat ulang `gui.yml` bersama kategori. Build versi 1.2.44; jar memakai nama versi/des<ddHHMM>.
+
+**Batasan:**
+- Chest di slot 32 masih placeholder; fitur chest nanti.
+- GUI beli belum bisa menjual; jual tetap command/chest `/sell`.
+- Belum ada uji runtime Paper 26.3/EE 2.8.0 untuk GUI ini.
+
+**Kriteria selesai Fase 1.7:** build/test hijau; `gui.yml` ikut jar; tombol sesuai aturan quantity; confirm berubah warna; inventory-full drop dan drop-fail refund; runtime GUI perlu diuji. Build/test saat ini hijau, verifikasi runtime pending.
 
 ---
 
