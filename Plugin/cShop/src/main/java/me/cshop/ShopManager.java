@@ -283,8 +283,10 @@ public class ShopManager {
                     : plugin.getConfig().getString("lore.cannot-sell", "")));
             if (si.lore.isEmpty()) {
                 lore.add(c(""));
-                if (si.canBuy()) lore.add(c(plugin.getConfig().getString("lore.hint-buy", "")));
-                if (si.canSell()) lore.add(c(plugin.getConfig().getString("lore.hint-sell", "")));
+                String hintBuy = plugin.getConfig().getString("lore.hint-buy", "");
+                String hintSell = plugin.getConfig().getString("lore.hint-sell", "");
+                if (si.canBuy() && !hintBuy.isBlank()) lore.add(c(hintBuy));
+                if (si.canSell() && !hintSell.isBlank()) lore.add(c(hintSell));
             }
             meta.lore(lore);
             it.setItemMeta(meta);
@@ -907,9 +909,11 @@ public class ShopManager {
     }
 
     private int countEmptyInventory(Player p) {
+        ItemStack[] contents = p.getInventory().getContents();
         int empty = 0;
-        for (ItemStack s : p.getInventory().getContents()) {
-            if (s == null || s.getType() == Material.AIR) empty++;
+        int limit = Math.min(36, contents.length);
+        for (int i = 0; i < limit; i++) {
+            if (contents[i] == null || contents[i].getType() == Material.AIR) empty++;
         }
         return empty;
     }
@@ -936,7 +940,8 @@ public class ShopManager {
 
     private int firstEmptyInventory(Player p) {
         ItemStack[] contents = p.getInventory().getContents();
-        for (int i = 0; i < contents.length; i++) {
+        int limit = Math.min(36, contents.length);
+        for (int i = 0; i < limit; i++) {
             if (contents[i] == null || contents[i].getType() == Material.AIR) return i;
         }
         return -1;

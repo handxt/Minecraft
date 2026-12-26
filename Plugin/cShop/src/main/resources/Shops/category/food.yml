@@ -1,0 +1,171 @@
+# Kategori: Food
+# Ikon di menu utama
+name: "&aFood"
+icon: cooked_beef
+lore:
+  - "&eKlik untuk membuka"
+
+# Menu isi kategori
+title: "&8Shop &7» &aFood"
+rows: 3
+
+# Currency untuk semua item di kategori ini. Kosongkan/lewatkan untuk memakai
+# currency default (config.yml: default-currency). Contoh: 'coins'.
+# currency: 'coins'
+
+# buy / sell = harga per 1 item. Isi -1 untuk menonaktifkan.
+# Per item bisa override dengan key 'currency' (contoh: currency: 'coins').
+
+pages:
+  page1:
+    title: "&8Shop &7» &aFood &7| &fPage 1"
+    rows: 3
+    items:
+      Potato:
+        material: potato
+        name: Potato
+        slot: 9
+        buy: 10
+        sell: 2
+        lore:
+          - "&7Porsi dasar"
+          - "&8Klik kiri beli | Klik kanan jual"
+      Sweet Berry:
+        material: sweet_berries
+        name: Sweet Berry
+        slot: 10
+        buy: 6
+        sell: 1
+        lore:
+          - "&7Buah liar"
+          - "&8Klik kiri beli | Klik kanan jual"
+      Melon:
+        material: melon_slice
+        name: Melon
+        slot: 11
+        buy: 4
+        sell: 1
+        lore:
+          - "&7Sukrosa"
+          - "&8Klik kiri beli | Klik kanan jual"
+      Carrot:
+        material: carrot
+        name: Carrot
+        slot: 12
+        buy: 8
+        sell: 2
+        lore:
+          - "&7Sayuran"
+          - "&8Klik kiri beli | Klik kanan jual"
+      Apple:
+        material: apple
+        name: Apple
+        slot: 13
+        buy: 12
+        sell: 3
+        lore:
+          - "&7Buah"
+          - "&8Klik kiri beli | Klik kanan jual"
+      Chicken:
+        material: cooked_chicken
+        name: Chicken
+        slot: 14
+        buy: 25
+        sell: 5
+        lore:
+          - "&7Daging matang"
+          - "&8Klik kiri beli | Klik kanan jual"
+      Steak:
+        material: cooked_beef
+        name: Steak
+        slot: 15
+        buy: 150
+        sell: -1
+        lore:
+          - "&7Daging matang premium"
+          - "&8Klik kiri beli | Klik kanan jual"
+      Golden Carrot:
+        material: golden_carrot
+        name: Golden Carrot
+        slot: 16
+        buy: 150
+        sell: -1
+        lore:
+          - "&7Carrot emas"
+          - "&8Klik kiri beli | Klik kanan jual"
+      Golden Apple:
+        material: golden_apple
+        name: Golden Apple
+        slot: 17
+        buy: 150
+        sell: -1
+        lore:
+          - "&7Apel emas"
+          - "&8Klik kiri beli | Klik kanan jual"
+
+  page2:
+    title: "&8Shop &7» &aFood &7| &fPage 2"
+    rows: 6
+    items:
+      Bread:
+        material: bread
+        name: Bread
+        slot: 10
+        buy: 0
+        sell: 0
+        lore:
+          - "&7Rotan dapur"
+          - "&8Gratis"
+      Cooked Mutton:
+        material: cooked_mutton
+        name: Cooked Mutton
+        slot: 11
+        buy: 0
+        sell: 0
+        lore:
+          - "&7Daging domba matang"
+          - "&8Gratis"
+      Cooked Rabbit:
+        material: cooked_rabbit
+        name: Cooked Rabbit
+        slot: 12
+        buy: 0
+        sell: 0
+        lore:
+          - "&7Daging kelinci matang"
+          - "&8Gratis"
+      Cooked Porkchop:
+        material: cooked_porkchop
+        name: Cooked Porkchop
+        slot: 13
+        buy: 0
+        sell: 0
+        lore:
+          - "&7Daging babi matang"
+          - "&8Gratis"
+      netherite celana:
+        material: netherite_leggings
+        name: kakian
+        slot: 14
+        buy: 10
+        sell: 20
+
+button:
+  previous_button:
+    slot: 18
+    display_name: "&aPrevious"
+    lore:
+      - "&7Halaman sebelumnya"
+    item: PAPER
+  back_button:
+    slot: 19
+    display_name: "&bBack"
+    lore:
+      - "&7Kembali ke menu utama"
+    item: ARROW
+  next_button:
+    slot: 26
+    display_name: "&aNext"
+    lore:
+      - "&7Halaman berikutnya"
+    item: PAPER

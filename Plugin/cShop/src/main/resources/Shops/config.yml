@@ -10,3 +10,6 @@ categories:
   block:
     gui-slot: 27
     file: 'category/Example_block.yml'
+  food:
+    gui-slot: 28
+    file: 'category/food.yml'

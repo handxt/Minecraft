@@ -9,12 +9,13 @@ Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kateg
 ## Fitur saat ini
 
 - Menu utama dan banyak kategori, dengan ikon, nama, lore, ukuran GUI, dan slot GUI kategori yang dikonfigurasi.
+- Default kategori `food.yml` tersedia di plugin, dengan dua halaman dan tombol navigasi.
 - Kategori bisa punya beberapa halaman dengan tombol previous/back/next; item mendukung lore custom.
 - Beli/jual item berdasarkan material dan slot, dengan harga per 1 item.
-- Quick action: klik kiri beli 1, shift-kiri beli 64, klik kanan jual 1, shift-kanan jual 64.
+- Quick action klik kiri/kanan di menu kategori ditunda dulu; nanti dialihkan ke GUI pembelian sesuai jumlah. Beli/jual tetap lewat command dan chest `/sell`.
 - `/sellhand` menjual seluruh stack item di main hand.
 - `/sell [item] [jumlah]` menjual item tertentu; jumlah default 1. `/sell hand` menjual main hand, `/sell handall` menjual main hand + offhand, dan `/sell all` menjual main hand, semua inventory, dan offhand (tanpa armor). `/sell` tanpa argumen membuka chest jual.
-- Item dipindahkan dengan drag/klik chest normal; menutup GUI menjual item jual dan mengembalikan item non-jual ke inventory. Kalau tidak ada slot kosong, item non-jual di-drop di lokasi player dan GUI tidak ditampilkan lagi. Tidak ada tombol atau aturan klik khusus.
+- Item dipindahkan dengan drag/klik chest normal; menutup GUI menjual item jual dan mengembalikan item non-jual ke slot kosong hotbar/inventory (slot 0–35), bukan armor/offhand. Kalau tidak ada slot kosong, item non-jual di-drop di lokasi player dan GUI tidak ditampilkan lagi. Tidak ada tombol atau aturan klik khusus.
 - Harga item duplikat di beberapa kategori disamakan ke harga kategori pertama, termasuk harga beli dan jual.
 - Currency per kategori dan per item, dengan fallback ke `default-currency`.
 - Integrasi Vault untuk currency primary, dan ExcellentEconomy API untuk currency non-primary seperti `coins`.
@@ -43,13 +44,14 @@ Shop GUI berbasis kategori untuk Paper 26.3. cShop memungkinkan toko multi-kateg
 
 ## Instalasi
 
-1. Build plugin (lihat bagian Build) atau gunakan jar siap pakai dari `target/cShop.jar`.
+1. Build plugin (lihat bagian Build) atau gunakan jar siap pakai dari `target/cShop-<version>-des<ddHHMM>.jar`.
 2. Pasang Vault dan plugin ekonomi di server Paper 26.3. Aktifkan ExcellentEconomy bila Anda ingin memakai currency selain primary Vault.
-3. Letakkan `cShop.jar` di folder `plugins/` server, lalu restart server.
+3. Letakkan jar hasil build (bukan `cShop.jar` lama) di folder `plugins/` server, lalu restart server.
 4. Pada first run, cShop membuat:
    - `plugins/cShop/config.yml`
    - `plugins/cShop/Shops/config.yml`
    - `plugins/cShop/Shops/category/Example_block.yml`
+   - `plugins/cShop/Shops/category/food.yml`
 5. Edit file konfigurasi tersebut. `saveIfMissing` hanya menyalin default bila file belum ada; file yang sudah ada tidak ditimpa.
 6. Muat ulang dengan `/shop reload` sebagai admin, atau restart server. Perubahan currency provider sebaiknya restart.
 7. Uji dengan `/shop`.
@@ -95,8 +97,8 @@ Semua file berada di `plugins/cShop/` setelah first run.
 | `lore.sell` | `&cJual: &f{price}` | Lore harga jual; `{price}` diisi format currency |
 | `lore.cannot-buy` | `&7Tidak bisa dibeli` | Lore saat beli nonaktif |
 | `lore.cannot-sell` | `&7Tidak bisa dijual` | Lore saat jual nonaktif |
-| `lore.hint-buy` | `&eKlik kiri &7= beli 1 &8| &eShift+kiri &7= beli 64` | Hint quick action beli |
-| `lore.hint-sell` | `&eKlik kanan &7= jual 1 &8| &eShift+kanan &7= jual 64` | Hint quick action jual |
+| `lore.hint-buy` | '' | Hint quick action beli; dikosongkan karena klik kiri/kanan di menu kategori ditunda |
+| `lore.hint-sell` | '' | Hint quick action jual; dikosongkan karena klik kiri/kanan di menu kategori ditunda |
 
 `messages` memuat pesan transaksi. Placeholder yang tersedia: `{count}`, `{amount}`, `{item}`, `{price}`, `{currency}`. Prefix ditambahkan otomatis.
 
@@ -229,10 +231,7 @@ Aturan lain:
 1. Jalankan `/shop` atau `/cshop`.
 2. Klik ikon kategori di menu utama.
 3. Di menu kategori:
-   - Klik kiri: beli 1.
-   - Shift-klik kiri: beli 64.
-   - Klik kanan: jual 1.
-   - Shift-klik kanan: jual 64.
+   - Klik kiri/kanan pada item: ditunda dulu, tidak membeli/menjual; nanti dialihkan ke GUI pembelian sesuai jumlah.
    - Klik tombol kembali: kembali ke menu utama.
    - Kalau kategori punya beberapa halaman, tombol previous/next pindah halaman; back tetap ke menu utama.
 4. Cooldown 250 ms mencegah click spam; drag di GUI kategori dibatalkan.
@@ -259,7 +258,7 @@ Aturan lain:
 - Keberhasilan jual selalu memakai Action Bar, bukan chat: `/sellhand`, `/sell hand`, `/sell handall`, `/sell all`, `/sell [item] [jumlah]`, dan chest `/sell` menampilkan `+<nominal>`. Pada transaksi dengan beberapa currency, total ditampilkan per currency, dipisahkan ` | `. Error tetap chat.
 - `/sell [item]`, `/sell hand`, `/sell handall`, dan `/sell all` tidak membuka chest; mereka langsung menjual. Jika chest jual masih terbuka, command memberi pesan "GUI jual masih terbuka".
 
-Belum ada panel jumlah/preview total di chest jual, dan sell all lewat GUI kategori masih 1/64. Jual cepat di GUI kategori tetap 1/64.
+Belum ada panel jumlah/preview total di chest jual, dan sell all lewat GUI kategori masih 1/64. Jual cepat di GUI kategori sudah tidak aktif: klik kiri/kanan tidak membeli atau menjual; nanti aksi ini dialihkan ke GUI pembelian sesuai jumlah yang dipilih.
 
 ## Build dan development
 
@@ -269,7 +268,13 @@ Requirements build: JDK 25 dan Maven Wrapper 3.9.16. Jika default Java di shell 
 ./mvnw clean package
 ```
 
-Output: `target/cShop.jar`.
+Output: `target/cShop-<version>-des<ddHHMM>.jar`, misal `cShop-1.2.40-des260824.jar` (Desember 26, 08:24). `target/cShop.jar` tidak dipakai sebagai hasil final; build menghapusnya setelah rename. Gunakan `TZ=Asia/Jakarta` jika ingin suffix berdasarkan WIB:
+
+```bash
+TZ=Asia/Jakarta ./mvnw clean package
+```
+
+Kalau tidak memakai `TZ`, suffix memakai timezone default JVM/build machine.
 
 ```bash
 ./mvnw test
@@ -296,7 +301,7 @@ Struktur utama:
 - **Perubahan `default-currency`/`vault-currency-id` tidak berbeda setelah reload**: `/shop reload` tidak membangun ulang provider currency. Restart server.
 - **EE 2.8.0 error/ tidak jalan di Paper 26.3**: EE 2.8.0 hanya resmi sampai 26.1.2. Cek console, coba EE versi lain yang mendukung 26.3, turunkan Paper, atau pakai Vault-only satu currency.
 - **Item tidak muncul / slot kosong**: cek `material`, `slot`, `rows`, dan duplikat slot. Warning ada di console.
-- **Item non-jual di chest jual**: saat chest ditutup, item non-jual dikembalikan ke inventory slot kosong pertama. Kalau tidak ada slot kosong, item di-drop di lokasi player dan GUI tidak ditampilkan lagi; item drop bisa diambil ulang/diambil orang lain. Kalau drop gagal, GUI ditampilkan lagi sebagai fallback.
+- **Item non-jual di chest jual**: saat chest ditutup, item non-jual dikembalikan ke slot kosong pertama hotbar/inventory player (slot 0–35); armor dan offhand tidak dihitung. Kalau tidak ada slot kosong di hotbar/inventory, item di-drop di lokasi player dan GUI tidak ditampilkan lagi; item drop bisa diambil ulang/diambil orang lain. Kalau drop gagal, GUI ditampilkan lagi sebagai fallback.
 - **`/sell` menolak "item tidak ditemukan"**: cek material/nama item, stok, dan apakah item punya harga `sell` di kategori. Untuk `/sell [item] [jumlah]`, stok dibaca dari inventory player, bukan ender chest.
 - **`/sell all` menjual lebih banyak dari yang diinginkan**: memang luas dan tanpa konfirmasi, tapi tidak armor. Gunakan `/sell [item] [jumlah]` untuk selektif.
 - **Harga duplikat masih beda di file config**: cShop menyamakan harga di memori saat load ke kategori pertama. File YAML tidak ditulis ulang; edit semua harga atau ubah urutan kategori bila ingin harga lain.
@@ -329,3 +334,4 @@ Changelog singkat:
 | 2026-12-25 | 1.0.0 | Penyesuaian `/sell`: chest 6 baris normal tanpa tombol/aturan klik; non-jual dikembalikan ke inventory; notifikasi keberhasilan jual memakai Action Bar `+<nominal>`, termasuk agregasi per currency di chest. |
 | 2026-12-26 | 1.1.0 | Fase 1.1: `/sell hand`, `/sell handall`, `/sell all` batch dengan validasi, rollback/refund deposit, Action Bar per currency, tab completion, dan fallback drop non-jual saat inventory penuh. |
 | 2026-12-26 | 1.2.0 | Fase 1.2: lore custom per item dengan harga beli/jual tetap ditampilkan di bawah lore, halaman `pages`, tombol `previous_button`/`back_button`/`next_button` dengan slot/display_name/lore/item, dan `/sell all` tanpa armor. |
+| 2026-12-26 | 1.2.40 | Perbaikan: non-jual di chest jual hanya menempatkan ke slot hotbar/inventory 0–35 (bukan armor/offhand); klik kiri/kanan pada item kategori ditunda; build menghasilkan `cShop-<version>-des<ddHHMM>.jar`; default kategori `food.yml` ditambahkan. |

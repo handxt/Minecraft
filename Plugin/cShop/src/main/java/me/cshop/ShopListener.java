@@ -4,7 +4,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -78,14 +77,9 @@ public class ShopListener implements Listener {
         ShopItem si = page.items.get(slot);
         if (si == null) return;
 
-        ClickType t = e.getClick();
-        switch (t) {
-            case LEFT -> manager.buy(p, si, 1);
-            case SHIFT_LEFT -> manager.buy(p, si, 64);
-            case RIGHT -> manager.sell(p, si, 1);
-            case SHIFT_RIGHT -> manager.sell(p, si, 64);
-            default -> { }
-        }
+        // Klik kiri/kanan belum menjalankan beli/jual.
+        // Nanti aksi ini dialihkan ke GUI pembelian sesuai jumlah yang dipilih.
+        return;
     }
 
     @EventHandler

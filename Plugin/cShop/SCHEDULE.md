@@ -2,7 +2,7 @@
 
 **Lokasi:** `Plugin/cShop/SCHEDULE.md`
 **Acuan:** dokumentasi ShopGUI+ di `docs.brcdev.net` dan kode cShop yang ada.
-**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan. Fase 1.2 — lore item dan halaman/tombol kategori — sudah diimplementasikan; verifikasi runtime masih pending.
+**Status:** Fase 0 build/abstraksi/transaksi dasar sudah diimplementasikan dan build hijau. Fase 1a — `/sellhand`, `/sell [item] [jumlah]`, dan chest jual normal (auto-sell on close, non-jual kembali ke inventory, notifikasi Action Bar) — sudah diimplementasikan. Fase 1.1 — command jual hand/handall/all — sudah diimplementasikan. Fase 1.2 — lore item dan halaman/tombol kategori — sudah diimplementasikan. Fase 1.3 — perbaikan non-jual slot, nonaktifkan klik cepat kategori, build bernama versi/tanggal/jam, dan default food — sudah diimplementasikan; verifikasi runtime masih pending.
 
 ## Keputusan pending
 
@@ -199,6 +199,27 @@ Alasan urutan ini: transaksi adalah fondasi; identitas item menentukan keabsahan
 - Perlu uji runtime dengan YAML `pages`/`button` dan skenario navigasi.
 
 **Kriteria selesai Fase 1.2:** item dengan `lore` menampilkan lore custom lalu harga beli/jual di bawahnya; halaman berpindah benar dengan previous/next; back ke menu utama; tombol tidak muncul/berfungsi pada kategori satu halaman sesuai konfigurasi; harga/slot tetap valid; build dan test hijau. Uji runtime masih perlu.
+
+---
+
+### Fase 1.3 — Perbaikan sell GUI, klik cepat, build naming, dan default food (diimplementasikan)
+
+**Tujuan:** memperbaiki bug pengembalian item non-jual, menonaktifkan quick action kategori, membuat artefact build mudah dikenali, dan menambahkan default `food.yml`.
+
+**Isi:**
+- Item non-jual di chest `/sell` hanya ditempel ke slot 0–35 (hotbar + inventory utama). Armor 36–39 dan offhand 40 tidak dihitung sebagai slot kosong. Kalau tidak ada slot kosong di 0–35, item di-drop.
+- Klik kiri/kanan/shift pada item di menu kategori tidak membeli/menjual. Nanti aksi ini dialihkan ke GUI pembelian sesuai jumlah. Tombol halaman/back tetap berfungsi.
+- Build menghasilkan `target/cShop-<version>-des<ddHHMM>.jar`, contoh `cShop-1.2.40-des260824.jar`; `target/cShop.jar` dihapus setelah rename. `TZ=Asia/Jakarta` dipakai agar suffix WIB.
+- Versi diubah ke `1.2.40`. Default `Shops/category/food.yml` dan entri `food` di `Shops/config.yml` ditambahkan.
+- Konfigurasi default `lore.hint-buy`/`lore.hint-sell` dikosongkan karena quick action kini nonaktif.
+
+**Batasan:**
+- `/sell` chest normal masih memakai klik untuk menjual; yang ditunda adalah quick action di GUI kategori. Nanti chest jual perlu diselaraskan bila klik dibawa ke GUI pembelian.
+- Suffix build memakai timezone JVM/build machine; gunakan `TZ=Asia/Jakarta` untuk WIB.
+- Default `food.yml` memakai `sweet_berries` (item sweet berries) dan `netherite_leggings`; pastikan server punya material ini.
+- Tombol previous/back di config default sebelumnya sama-sama slot 18; default yang disediakan memakai back slot 19 agar keduanya tampil.
+
+**Kriteria selesai Fase 1.3:** non-jual tidak masuk armor/offhand; klik item kategori tidak membeli/menjual; build menghasilkan jar bernama versi/des/tanggal/jam/menit dan `cShop.jar` tidak ada; default food dimuat tanpa warning slot duplikat; build/test hijau. Uji runtime masih perlu.
 
 ---
 

@@ -27,8 +27,8 @@ lore:
   sell: '&cJual: &f{price}'
   cannot-buy: '&7Tidak bisa dibeli'
   cannot-sell: '&7Tidak bisa dijual'
-  hint-buy: '&eKlik kiri &7= beli 1 &8| &eShift+kiri &7= beli 64'
-  hint-sell: '&eKlik kanan &7= jual 1 &8| &eShift+kanan &7= jual 64'
+  hint-buy: ''
+  hint-sell: ''
 
 messages:
   no-permission: '&cKamu tidak punya izin.'
